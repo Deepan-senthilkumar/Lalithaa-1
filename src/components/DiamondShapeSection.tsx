@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
+import type { DiamondShapeFilter } from '../data/diamondCatalog';
 
 const diamondOvalImg = '/images/shapes/diamond-oval.png';
 const diamondMarquiseImg = '/images/shapes/diamond-marquise.png';
@@ -104,7 +105,7 @@ const TRACK_RADIUS_PCT = 38.3;
 const MOUNT_LEFT_PCT = 50 - TRACK_RADIUS_PCT;
 
 interface DiamondShapeSectionProps {
-  onExploreRings?: () => void;
+  onExploreRings?: (shape?: Exclude<DiamondShapeFilter, 'all'>) => void;
 }
 
 export function DiamondShapeSection({ onExploreRings }: DiamondShapeSectionProps) {
@@ -145,7 +146,7 @@ export function DiamondShapeSection({ onExploreRings }: DiamondShapeSectionProps
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     if (onExploreRings) {
       e.preventDefault();
-      onExploreRings();
+      onExploreRings(activeShape.id);
     }
   };
 
@@ -234,7 +235,7 @@ export function DiamondShapeSection({ onExploreRings }: DiamondShapeSectionProps
 
             {/* Existing Collection CTA */}
             <a
-              href="/collection?category=rings"
+              href={`/collection?category=rings&shape=${activeShape.id}`}
               onClick={handleExploreRingsClick}
               className="mt-6 inline-flex items-center gap-2 font-sans-clean text-[13.5px] font-medium text-[#F5EAD6] hover:text-[#E6C792] border-b border-[#C8A265]/75 pb-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E6C792] rounded-xs"
             >

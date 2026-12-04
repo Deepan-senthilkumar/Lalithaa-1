@@ -1,0 +1,264 @@
+import { useEffect, useRef, useState } from 'react';
+import { Box, CameraOff, RefreshCw, X } from 'lucide-react';
+import type { DiamondCatalogItem } from '../data/diamondCatalog';
+import type {
+  RingTryOnSessionHandle,
+  TryOnTrackingStatus,
+} from './ring-tryon-engine';
+
+interface RingTryOnModalProps {
+  product: DiamondCatalogItem;
+  onClose: () => void;
+  onOpen3DViewer: () => void;
+}
+
+export function RingTryOnModal({
+  product,
+  onClose,
+  onOpen3DViewer,
+}: RingTryOnModalProps) {
+  const tryOnConfig = product.tryOnConfig;
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasHostRef = useRef<HTMLDivElement>(null);
+  const sessionRef = useRef<RingTryOnSessionHandle | null>(null);
+
+  const [status, setStatus] = useState<TryOnTrackingStatus>('initializing');
+  const [isMirrored, setIsMirrored] = useState(true);
+  const [canFlipCamera, setCanFlipCamera] = useState(false);
+  const [cameraError, setCameraError] = useState<{
+    code: 'permission-denied' | 'unavailable' | 'tracker-failed';
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  // Acquire live camera and hand-tracker strictly on mount; always clean up on close/product change/unmount
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    const canvasHostEl = canvasHostRef.current;
+    if (!tryOnConfig || !videoEl || !canvasHostEl) return;
+
+    let cancelled = false;
+    setStatus('initializing');
+    setCameraError(null);
+
+    const isLikelyMobile =
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 768);
+    const initialFacingMode: 'user' | 'environment' = isLikelyMobile
+      ? 'environment'
+      : 'user';
+
+    import('./ring-tryon-engine')
+      .then(({ startRingTryOnSession }) => {
+        if (cancelled) return;
+        return startRingTryOnSession({
+          videoEl,
+          canvasHostEl,
+          config: tryOnConfig,
+          initialFacingMode,
+          onStatusChange: (next) => {
+            if (!cancelled) setStatus(next);
+          },
+          onCameraMeta: (meta) => {
+            if (!cancelled) {
+              setIsMirrored(meta.isMirrored);
+              setCanFlipCamera(meta.canFlip);
+            }
+          },
+          onError: (err) => {
+            if (!cancelled) setCameraError(err);
+          },
+        });
+      })
+      .then((handle) => {
+        if (!handle) return;
+        if (cancelled) {
+          handle.dispose();
+          return;
+        }
+        sessionRef.current = handle;
+      })
+      .catch((err) => {
+        console.error('[RingTryOnModal] Failed to start session:', err);
+        if (!cancelled) {
+          setCameraError({
+            code: 'tracker-failed',
+            message: 'Unable to initialize camera ring try-on on this browser.',
+          });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      sessionRef.current?.dispose();
+      sessionRef.current = null;
+    };
+  }, [product.id, tryOnConfig]);
+
+  if (!tryOnConfig) return null;
+
+  const statusGuidance =
+    status === 'lost'
+      ? 'Move your hand into view.'
+      : 'Hold your hand steady with the back of your hand facing the camera.';
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Camera try-on for ${product.title}`}
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-[#060E20]/82 backdrop-blur-sm p-3 sm:p-6"
+    >
+      <div className="relative w-full max-w-[920px] rounded-[6px] border border-[#C8A265]/40 bg-[#FAF5EB] text-[#0E1B38] shadow-2xl overflow-hidden flex flex-col">
+        {/* Top Modal Header */}
+        <div className="px-4 sm:px-6 py-3.5 bg-[#0C1838] text-[#FAF6EE] flex items-center justify-between gap-4 border-b border-white/10">
+          <div className="min-w-0">
+            <p className="font-sans-clean text-[10px] uppercase tracking-[0.2em] text-[#D8B67A]">
+              On-Device Ring Try-On
+            </p>
+            <h2 className="font-serif text-[20px] sm:text-[24px] leading-tight truncate">
+              {product.title}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {canFlipCamera && !cameraError && (
+              <button
+                type="button"
+                onClick={() => sessionRef.current?.flipCamera()}
+                aria-label="Flip camera"
+                className="inline-flex items-center gap-1.5 rounded-[2px] border border-white/25 bg-white/10 hover:bg-white/20 px-3 py-1.5 text-[12px] font-sans-clean font-medium text-[#FAF6EE] transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Flip Camera</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close camera try-on"
+              className="p-2 rounded-[2px] hover:bg-white/10 text-[#FAF6EE] transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Live Video + Transparent Three.js Overlay Stage */}
+        <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[72vh] bg-[#131926] overflow-hidden">
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            autoPlay
+            style={isMirrored ? { transform: 'scaleX(-1)' } : undefined}
+            className="w-full h-full object-cover block"
+          />
+
+          {/* Three.js Ring Overlay */}
+          <div
+            ref={canvasHostRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full z-10"
+          />
+
+          {/* Top Live Tracking Guidance Overlay */}
+          {!cameraError && (
+            <div className="pointer-events-none absolute top-3 inset-x-3 sm:top-4 sm:inset-x-4 z-20 flex justify-center">
+              <div
+                role="status"
+                aria-live="polite"
+                className={`px-4 py-2 rounded-[2px] backdrop-blur-md text-[12.5px] sm:text-[13.5px] font-sans-clean font-medium text-center shadow-md border ${
+                  status === 'lost'
+                    ? 'bg-[#8B2635]/90 border-white/25 text-[#FAF6EE]'
+                    : status === 'tracking'
+                      ? 'bg-[#0C1838]/75 border-[#C8A265]/45 text-[#FAF6EE]'
+                      : 'bg-[#0C1838]/88 border-[#C8A265]/55 text-[#FAF6EE]'
+                }`}
+              >
+                {status === 'initializing'
+                  ? 'Starting on-device hand tracking… Hold your hand steady with the back of your hand facing the camera.'
+                  : status === 'tracking'
+                    ? 'Ring placed on your ring finger · Hold steady to inspect'
+                    : statusGuidance}
+              </div>
+            </div>
+          )}
+
+          {/* Camera Permission Denied / Unavailable Fallback */}
+          {cameraError && (
+            <div
+              role="alert"
+              className="absolute inset-0 z-30 flex items-center justify-center p-6 bg-[#0C1838]/92 text-[#FAF6EE] text-center"
+            >
+              <div className="max-w-md space-y-4">
+                <div className="w-12 h-12 rounded-full bg-white/10 border border-white/20 flex items-center justify-center mx-auto">
+                  <CameraOff className="w-6 h-6 text-[#D8B67A]" aria-hidden="true" />
+                </div>
+                <h3 className="font-serif text-[26px] leading-tight">
+                  {cameraError.code === 'permission-denied'
+                    ? 'Camera Access Was Declined'
+                    : 'Camera Unavailable'}
+                </h3>
+                <p className="font-sans-clean text-[13.5px] text-[#E6EBF5]/90 leading-relaxed">
+                  {cameraError.message}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpen3DViewer();
+                    }}
+                    className="inline-flex items-center gap-2 rounded-[2px] bg-[#FAF6EE] hover:bg-[#EDE0CC] text-[#0E1B38] px-5 py-2.5 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer"
+                  >
+                    <Box className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
+                    <span>View in 3D</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="inline-flex items-center rounded-[2px] border border-white/30 hover:bg-white/10 text-[#FAF6EE] px-4 py-2.5 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Honest Preview Disclaimer & Switch to 3D Action */}
+        <div className="px-4 sm:px-6 py-3 bg-[#FAF5EB] border-t border-[#E2D4BF] flex flex-wrap items-center justify-between gap-3">
+          <p className="font-sans-clean text-[12px] text-[#5E5247]">
+            Visual preview. Ring size may vary.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpen3DViewer();
+            }}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] transition-colors cursor-pointer"
+          >
+            <Box className="w-3.5 h-3.5 text-[#8A6836]" aria-hidden="true" />
+            <span>Switch to 3D View</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

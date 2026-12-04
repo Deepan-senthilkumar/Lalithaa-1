@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Box,
+  Camera,
   Check,
   Heart,
   MessageCircle,
@@ -18,6 +19,7 @@ import {
   type DiamondCatalogItem,
   type HeroProductKey,
 } from '../data/diamondCatalog';
+import { RingTryOnModal } from './RingTryOnModal';
 import type { JewelleryViewerCleanup } from './jewellery-viewer';
 
 export type { HeroProductKey };
@@ -112,6 +114,7 @@ export function JewelleryProductPage({
   const [is3DReady, setIs3DReady] = useState(false);
   const [failed3D, setFailed3D] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
+  const [showTryOn, setShowTryOn] = useState(false);
 
   const [selectedMetal, setSelectedMetal] = useState<string>(product.metalOptions[0] ?? '18K Gold');
   const [selectedSize, setSelectedSize] = useState<string>(product.sizeOptions[0] ?? 'Standard');
@@ -125,6 +128,7 @@ export function JewelleryProductPage({
     setViewMode(initialViewMode === '3d' && product.modelUrl ? '3d' : 'image');
     setIs3DReady(false);
     setFailed3D(false);
+    setShowTryOn(false);
     setSelectedMetal(product.metalOptions[0] ?? '18K Gold');
     setSelectedSize(product.sizeOptions[0] ?? 'Standard');
     setDetailTab('specs');
@@ -191,10 +195,15 @@ export function JewelleryProductPage({
     setViewMode('3d');
   };
 
+  const reset3DView = () => {
+    viewerCleanupRef.current?.resetView();
+  };
+
   const activeMedia = product.gallery[activeMediaIndex] ?? product.gallery[0];
   const isCharcoalStage = viewMode === '3d' || activeMedia?.surface === 'charcoal';
   const isSaved = wishlistIds.includes(product.id);
   const isInBag = bagIds.includes(product.id);
+  const displayPrice = product.price ?? 'Enquire for price';
 
   const relatedItems = useMemo(() => {
     const others = SITE_CATALOG_ENTRIES.filter((entry) => entry.id !== product.id);
@@ -203,8 +212,13 @@ export function JewelleryProductPage({
     return [...sameCategory, ...paired].slice(0, 3);
   }, [product.id, product.category]);
 
+  const productLink =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/products/${product.slug}`
+      : `/products/${product.slug}`;
+
   const whatsappHref = `${WHATSAPP_BASE}?text=${encodeURIComponent(
-    `Namaste Lalithaa Jewellery Concierge, I would like a quotation for "${product.title}" in ${selectedMetal} (${selectedSize}).`
+    `Namaste Lalithaa Jewellery, I would like to enquire about "${product.title}" (${selectedMetal}, ${selectedSize}). Link: ${productLink}`
   )}`;
 
   const handleConciergeClick = () => {
@@ -218,7 +232,7 @@ export function JewelleryProductPage({
   return (
     <div className="w-full bg-gradient-to-b from-[#FAF5EB] via-[#F7EFE2] to-[#F3EAD8] text-[#0E1B38]">
       <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 pt-5 pb-12 sm:pt-7 sm:pb-16">
-        {/* Quiet Contextual Breadcrumb + Back Link */}
+        {/* Contextual Breadcrumb + Back Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E2D4BF]">
           <nav
             aria-label="Breadcrumb"
@@ -246,7 +260,7 @@ export function JewelleryProductPage({
               onClick={onBackToCollection}
               className="hover:text-[#0E1B38] transition-colors cursor-pointer"
             >
-              Diamond Collection
+              Collection
             </button>
             <span className="text-[#C8B8A2]" aria-hidden="true">
               /
@@ -260,26 +274,23 @@ export function JewelleryProductPage({
             className="inline-flex items-center gap-1.5 text-[12.5px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] transition-colors cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>All Diamond Pieces</span>
+            <span>Back to Collection</span>
           </button>
         </div>
 
-        {/* Main Split Product Showcase (Echoes Hero Proportions & Ivory/Navy Editorial Palette) */}
+        {/* Desktop 2-Column Layout (Mobile Gallery First -> Details Below) */}
         <div className="mt-7 lg:mt-9 grid grid-cols-1 lg:grid-cols-[1.16fr_1fr] gap-8 lg:gap-12 items-start">
-          {/* Left Gallery Stage + Thumbnails */}
-          <section
-            aria-label={`${product.title} visual gallery`}
-            className="w-full"
-          >
+          {/* Left Stage: Product Imagery + On-Demand 3D Inspector */}
+          <section aria-label={`${product.title} visual gallery`} className="w-full">
             <div
               style={{
                 background: isCharcoalStage
                   ? 'radial-gradient(ellipse 68% 58% at 50% 36%, rgba(57,57,57,0.95) 0%, rgba(28,35,45,0.98) 56%, #131820 100%)'
                   : 'radial-gradient(circle at 50% 44%, #FDF9F2 0%, #EFE2CE 64%, #E3CFAF 100%)',
               }}
-              className="relative flex flex-col justify-between rounded-[4px] border border-[#E2D4BF] shadow-[0_14px_38px_rgba(14,27,56,0.06)] px-5 sm:px-8 py-5 sm:py-7 min-h-[380px] sm:min-h-[460px] lg:min-h-[540px] overflow-hidden transition-colors duration-300"
+              className="relative flex flex-col justify-between rounded-[4px] border border-[#E2D4BF] shadow-[0_14px_38px_rgba(14,27,56,0.06)] px-5 sm:px-8 py-5 sm:py-7 min-h-[360px] sm:min-h-[460px] lg:min-h-[540px] overflow-hidden transition-colors duration-300"
             >
-              {/* Top Stage Toolbar: Photos / 3D Switch & Live Hint */}
+              {/* Top Stage Controls */}
               <div className="relative z-20 flex flex-wrap items-center justify-between gap-3">
                 {product.modelUrl ? (
                   <div
@@ -318,7 +329,7 @@ export function JewelleryProductPage({
                       }`}
                     >
                       <Box className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>3D View</span>
+                      <span>View in 3D</span>
                     </button>
                   </div>
                 ) : (
@@ -343,18 +354,31 @@ export function JewelleryProductPage({
                 )}
 
                 {viewMode === '3d' && (
-                  <span
-                    role="status"
-                    aria-live="polite"
-                    className="px-3 py-1 rounded-[2px] bg-[#101620]/70 border border-white/15 text-[11.5px] font-sans-clean text-[#ECE5DA]"
-                  >
-                    {is3DReady ? 'Drag to rotate · Scroll to zoom' : 'Loading interactive 3D…'}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="px-3 py-1 rounded-[2px] bg-[#101620]/70 border border-white/15 text-[11.5px] font-sans-clean text-[#ECE5DA]"
+                    >
+                      {is3DReady ? 'Drag to rotate · Scroll to zoom' : 'Loading 3D model…'}
+                    </span>
+                    {is3DReady && (
+                      <button
+                        type="button"
+                        onClick={reset3DView}
+                        aria-label="Reset view"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] bg-[#101620]/80 hover:bg-[#FAF6EE] text-[#FAF6EE] hover:text-[#0E1B38] border border-white/25 text-[11.5px] font-sans-clean font-medium transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                        <span>Reset view</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 
-              {/* Main Visual Stage */}
-              <div className="relative z-10 flex-1 flex items-center justify-center my-4 min-h-[280px] sm:min-h-[340px]">
+              {/* Main Display Canvas / Active Photograph */}
+              <div className="relative z-10 flex-1 flex items-center justify-center my-4 min-h-[260px] sm:min-h-[340px]">
                 {viewMode === '3d' && product.modelUrl && (
                   <div
                     ref={stage3DRef}
@@ -403,7 +427,7 @@ export function JewelleryProductPage({
               </div>
             </div>
 
-            {/* Thumbnail Strip Directly Below Gallery Frame */}
+            {/* Thumbnail Strip (Front / Side / Close-Up Views) */}
             {product.gallery.length > 1 && (
               <div
                 role="group"
@@ -457,7 +481,7 @@ export function JewelleryProductPage({
             )}
           </section>
 
-          {/* Right Panel: Editorial Specifications, Customization & Concierge Actions */}
+          {/* Right Panel: Title, Verified Specs, Primary Enquiry, Distinct 3D + Try-On Actions */}
           <aside
             aria-label={`${product.title} details and specifications`}
             className="w-full max-w-[540px] pt-1 lg:pt-2"
@@ -467,13 +491,15 @@ export function JewelleryProductPage({
               {product.categoryDisplay}
             </p>
 
-            <h1 className="mt-2 font-serif font-normal text-[36px] sm:text-[42px] xl:text-[46px] leading-[1.06] tracking-[-0.015em] text-[#0E1B38]">
-              {product.editorialTitleLines[0]}
-              <br />
-              {product.editorialTitleLines[1]}
+            <h1 className="mt-2 font-serif font-normal text-[34px] sm:text-[42px] xl:text-[46px] leading-[1.06] tracking-[-0.015em] text-[#0E1B38]">
+              {product.title}
             </h1>
 
-            <p className="mt-3.5 font-sans-clean text-[14.5px] sm:text-[15.5px] leading-[1.6] text-[#28334A]">
+            <p className="mt-2 font-sans-clean text-[15px] font-medium text-[#0E1B38]/90">
+              {displayPrice}
+            </p>
+
+            <p className="mt-3 font-sans-clean text-[14.5px] sm:text-[15.5px] leading-[1.6] text-[#28334A]">
               {product.longDescription}
             </p>
 
@@ -482,10 +508,133 @@ export function JewelleryProductPage({
               <span>{product.certification}</span>
             </div>
 
-            {/* Preferred Metal Finish */}
+            {/* Verified Specification Summary Card */}
+            <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[4px] border border-[#E2D4BF] bg-[#FFFDF8] px-4 py-3.5 text-[12.5px] font-sans-clean">
+              <div>
+                <dt className="text-[10.5px] uppercase tracking-[0.14em] text-[#8A6836]">Metal</dt>
+                <dd className="mt-0.5 font-medium text-[#0E1B38]">{selectedMetal}</dd>
+              </div>
+              <div>
+                <dt className="text-[10.5px] uppercase tracking-[0.14em] text-[#8A6836]">Stone Shape</dt>
+                <dd className="mt-0.5 font-medium text-[#0E1B38]">{product.stoneShapeDisplay}</dd>
+              </div>
+              <div>
+                <dt className="text-[10.5px] uppercase tracking-[0.14em] text-[#8A6836]">Size</dt>
+                <dd className="mt-0.5 font-medium text-[#0E1B38]">{selectedSize}</dd>
+              </div>
+              {product.weight && (
+                <div>
+                  <dt className="text-[10.5px] uppercase tracking-[0.14em] text-[#8A6836]">Weight</dt>
+                  <dd className="mt-0.5 font-medium text-[#0E1B38]">{product.weight}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-[10.5px] uppercase tracking-[0.14em] text-[#8A6836]">Price</dt>
+                <dd className="mt-0.5 font-medium text-[#0E1B38]">{displayPrice}</dd>
+              </div>
+            </dl>
+
+            {/* Primary WhatsApp Enquiry + Bag + Wishlist Actions */}
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noreferrer"
+                data-product-primary-enquiry="true"
+                className="flex-1 min-w-[205px] inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#0E1B38] bg-[#0E1B38] hover:bg-[#192852] text-[#FAF6EE] px-5 py-3 text-[13px] font-sans-clean font-medium tracking-wide transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 text-[#E6C792]" aria-hidden="true" />
+                <span>Enquire on WhatsApp</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => onAddToBag?.(product.id)}
+                className={`inline-flex items-center justify-center gap-2 rounded-[2px] border px-4 py-3 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer ${
+                  isInBag
+                    ? 'border-[#0E1B38] bg-[#0E1B38]/10 text-[#0E1B38]'
+                    : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38]'
+                }`}
+              >
+                {isInBag ? (
+                  <>
+                    <Check className="w-4 h-4" aria-hidden="true" />
+                    <span>In Bag</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
+                    <span>Add to Bag</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onToggleWishlist?.(product.id)}
+                aria-pressed={isSaved}
+                aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-[2px] border px-3.5 py-3 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer ${
+                  isSaved
+                    ? 'border-[#8B2635] bg-[#8B2635]/8 text-[#8B2635]'
+                    : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38]'
+                }`}
+              >
+                <Heart
+                  className={`w-4 h-4 ${isSaved ? 'fill-[#8B2635] text-[#8B2635]' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{isSaved ? 'Saved' : 'Save'}</span>
+              </button>
+            </div>
+
+            {/* Distinct Interactive Inspection Actions (View in 3D & Try on with Camera) */}
+            {(product.modelUrl || product.tryOnConfig) && (
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {product.modelUrl && (
+                  <button
+                    type="button"
+                    onClick={enter3DMode}
+                    data-product-view-3d="true"
+                    className={`flex flex-col items-start text-left rounded-[4px] border p-3.5 transition-colors cursor-pointer ${
+                      viewMode === '3d'
+                        ? 'border-[#0E1B38] bg-[#0E1B38]/8'
+                        : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 text-[13px] font-sans-clean font-semibold text-[#0E1B38]">
+                      <Box className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
+                      <span>{viewMode === '3d' ? 'Reset 3D View' : 'View in 3D'}</span>
+                    </span>
+                    <span className="mt-1 text-[11.5px] font-sans-clean text-[#5E5247]">
+                      Rotate the 3D piece freely from any angle.
+                    </span>
+                  </button>
+                )}
+
+                {product.tryOnConfig && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTryOn(true)}
+                    data-product-tryon-btn="true"
+                    className="flex flex-col items-start text-left rounded-[4px] border border-[#8A6836] bg-[#FAF4EC] hover:bg-[#F2E6D3] p-3.5 transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2 text-[13px] font-sans-clean font-semibold text-[#0E1B38]">
+                      <Camera className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
+                      <span>Try on with camera</span>
+                    </span>
+                    <span className="mt-1 text-[11.5px] font-sans-clean text-[#5E5247]">
+                      Preview the ring live on your hand using device camera.
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Preferred Metal & Size Customization Selectors */}
             <div className="mt-6 pt-5 border-t border-[#E2D4BF]">
               <span className="block text-[11px] font-sans-clean uppercase tracking-[0.18em] text-[#8A6836] font-medium">
-                Preferred Metal Finish
+                Select Metal Finish
               </span>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {product.metalOptions.map((metal) => {
@@ -496,7 +645,7 @@ export function JewelleryProductPage({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedMetal(metal)}
-                      className={`px-3.5 py-2 rounded-[2px] text-[12.5px] font-sans-clean font-medium border transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-[2px] text-[12.5px] font-sans-clean font-medium border transition-colors cursor-pointer ${
                         active
                           ? 'bg-[#0E1B38] text-[#FAF6EE] border-[#0E1B38]'
                           : 'bg-[#FFFDF8] text-[#0E1B38] border-[#DFD2C0] hover:border-[#8A6836]'
@@ -507,11 +656,8 @@ export function JewelleryProductPage({
                   );
                 })}
               </div>
-            </div>
 
-            {/* Sizing / Fit Selector */}
-            <div className="mt-5">
-              <span className="block text-[11px] font-sans-clean uppercase tracking-[0.18em] text-[#8A6836] font-medium">
+              <span className="block mt-4 text-[11px] font-sans-clean uppercase tracking-[0.18em] text-[#8A6836] font-medium">
                 {product.sizeLabel}
               </span>
               <div className="mt-2.5 flex flex-wrap gap-2">
@@ -523,7 +669,7 @@ export function JewelleryProductPage({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedSize(sizeOpt)}
-                      className={`px-3.5 py-1.5 rounded-[2px] text-[12px] font-sans-clean font-medium border transition-colors cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-[2px] text-[12px] font-sans-clean font-medium border transition-colors cursor-pointer ${
                         active
                           ? 'border-[#0E1B38] bg-[#0E1B38]/8 text-[#0E1B38]'
                           : 'bg-[#FFFDF8] text-[#28334A] border-[#DFD2C0] hover:border-[#0E1B38]'
@@ -536,85 +682,25 @@ export function JewelleryProductPage({
               </div>
             </div>
 
-            {/* Primary Action Controls */}
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-4 text-[12.5px] font-sans-clean">
               <button
                 type="button"
-                onClick={() => onAddToBag?.(product.id)}
-                className="flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#0E1B38] bg-[#0E1B38] hover:bg-[#192852] text-[#FAF6EE] px-6 py-3 text-[13px] font-sans-clean font-medium tracking-wide transition-colors cursor-pointer"
+                onClick={handleConciergeClick}
+                className="text-[#0E1B38] hover:text-[#7D5B2B] underline underline-offset-4 cursor-pointer"
               >
-                {isInBag ? (
-                  <>
-                    <Check className="w-4 h-4 text-[#E6C792]" aria-hidden="true" />
-                    <span>Added to Bag</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="w-4 h-4 text-[#E6C792]" aria-hidden="true" />
-                    <span>Add to Bag</span>
-                  </>
-                )}
+                Request Callback via Enquiry Form
               </button>
-
-              <button
-                type="button"
-                onClick={() => onToggleWishlist?.(product.id)}
-                aria-pressed={isSaved}
-                className={`inline-flex items-center justify-center gap-2 rounded-[2px] border px-5 py-3 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer ${
-                  isSaved
-                    ? 'border-[#8B2635] bg-[#8B2635]/8 text-[#8B2635]'
-                    : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38]'
-                }`}
+              <a
+                href="tel:04428141177"
+                className="inline-flex items-center gap-1.5 text-[#7D5B2B] hover:text-[#0E1B38] transition-colors"
               >
-                <Heart
-                  className={`w-4 h-4 ${isSaved ? 'fill-[#8B2635] text-[#8B2635]' : ''}`}
-                  aria-hidden="true"
-                />
-                <span>{isSaved ? 'Saved' : 'Wishlist'}</span>
-              </button>
-
-              {product.modelUrl && (
-                <button
-                  type="button"
-                  onClick={enter3DMode}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#0E1B38] bg-[#FAF4EC] hover:bg-[#0E1B38] text-[#0E1B38] hover:text-[#FAF6EE] px-5 py-2.5 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer"
-                >
-                  <Box className="w-4 h-4" aria-hidden="true" />
-                  <span>{viewMode === '3d' ? 'Reset 3D View' : 'Inspect in 360° / 3D'}</span>
-                </button>
-              )}
-
-              <div className="w-full flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 min-w-[195px] inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#DFD2C0] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38] px-4 py-2.5 text-[12.5px] font-sans-clean font-medium transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
-                  <span>Enquire on WhatsApp</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={handleConciergeClick}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-[#DFD2C0] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38] px-3.5 py-2.5 text-[12.5px] font-sans-clean font-medium transition-colors cursor-pointer"
-                >
-                  <span>Request Quote</span>
-                </button>
-
-                <a
-                  href="tel:04428141177"
-                  className="inline-flex items-center gap-1.5 text-[12.5px] font-sans-clean font-medium text-[#7D5B2B] hover:text-[#0E1B38] transition-colors px-1"
-                >
-                  <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>044 - 2814 1177</span>
-                </a>
-              </div>
+                <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Salon Desk: 044 - 2814 1177</span>
+              </a>
             </div>
 
             {/* Structured Specification Tabs */}
-            <div className="mt-7 pt-5 border-t border-[#E2D4BF]">
+            <div className="mt-6 pt-5 border-t border-[#E2D4BF]">
               <div
                 role="tablist"
                 aria-label="Product specification tabs"
@@ -649,14 +735,6 @@ export function JewelleryProductPage({
 
               {detailTab === 'specs' && (
                 <dl className="mt-4 divide-y divide-[#EDE2D0] text-[12.5px] font-sans-clean">
-                  <div className="py-2.5 flex justify-between gap-4">
-                    <dt className="text-[#7A6B5C]">Selected Finish</dt>
-                    <dd className="font-medium text-[#0E1B38] text-right">{selectedMetal}</dd>
-                  </div>
-                  <div className="py-2.5 flex justify-between gap-4">
-                    <dt className="text-[#7A6B5C]">Selected Fit</dt>
-                    <dd className="font-medium text-[#0E1B38] text-right">{selectedSize}</dd>
-                  </div>
                   {product.specRows.map((row) => (
                     <div key={row.label} className="py-2.5 flex justify-between gap-4">
                       <dt className="text-[#7A6B5C]">{row.label}</dt>
@@ -740,7 +818,7 @@ export function JewelleryProductPage({
                   <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
                     <div>
                       <p className="text-[10.5px] font-sans-clean uppercase tracking-[0.16em] text-[#8A6836]">
-                        {rel.categoryDisplay}
+                        {rel.stoneShapeDisplay}
                       </p>
                       <h3 className="mt-1 font-serif text-[22px] leading-snug text-[#0E1B38]">
                         <button
@@ -767,6 +845,18 @@ export function JewelleryProductPage({
           </div>
         </section>
       </div>
+
+      {/* Camera-Based On-Device Ring Try-On Modal */}
+      {showTryOn && product.tryOnConfig && (
+        <RingTryOnModal
+          product={product}
+          onClose={() => setShowTryOn(false)}
+          onOpen3DViewer={() => {
+            setShowTryOn(false);
+            enter3DMode();
+          }}
+        />
+      )}
     </div>
   );
 }

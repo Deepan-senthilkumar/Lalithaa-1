@@ -17,8 +17,11 @@ import {
 } from './components/HeaderUtilityModals';
 import {
   getCatalogItemBySlugOrKey,
+  type CollectionFilterState,
   type DiamondCatalogItem,
   type DiamondCategoryTab,
+  type DiamondOccasionFilter,
+  type DiamondShapeFilter,
 } from './data/diamondCatalog';
 
 const LazyJewelleryProductPage = lazy(() =>
@@ -45,11 +48,49 @@ const VALID_CATEGORY_TABS = new Set<DiamondCategoryTab>([
   'bracelets',
 ]);
 
-function parseCategoryFromSearch(search: string): DiamondCategoryTab {
-  const raw = new URLSearchParams(search).get('category');
-  return raw && VALID_CATEGORY_TABS.has(raw as DiamondCategoryTab)
-    ? (raw as DiamondCategoryTab)
-    : 'all';
+const VALID_OCCASION_FILTERS = new Set<DiamondOccasionFilter>([
+  'all',
+  'engagement',
+  'wedding',
+  'anniversary',
+]);
+
+const VALID_SHAPE_FILTERS = new Set<DiamondShapeFilter>([
+  'all',
+  'oval',
+  'marquise',
+  'emerald',
+  'round',
+  'pear',
+  'heart',
+]);
+
+function parseCollectionFiltersFromSearch(search: string): CollectionFilterState {
+  const params = new URLSearchParams(search);
+  const rawCategory = params.get('category') as DiamondCategoryTab | null;
+  const rawOccasion = params.get('occasion') as DiamondOccasionFilter | null;
+  const rawShape = params.get('shape') as DiamondShapeFilter | null;
+
+  return {
+    category: rawCategory && VALID_CATEGORY_TABS.has(rawCategory) ? rawCategory : 'all',
+    occasion: rawOccasion && VALID_OCCASION_FILTERS.has(rawOccasion) ? rawOccasion : 'all',
+    shape: rawShape && VALID_SHAPE_FILTERS.has(rawShape) ? rawShape : 'all',
+  };
+}
+
+function buildCollectionUrl(filters: Partial<CollectionFilterState>): string {
+  const params = new URLSearchParams();
+  if (filters.category && filters.category !== 'all') {
+    params.set('category', filters.category);
+  }
+  if (filters.occasion && filters.occasion !== 'all') {
+    params.set('occasion', filters.occasion);
+  }
+  if (filters.shape && filters.shape !== 'all') {
+    params.set('shape', filters.shape);
+  }
+  const qs = params.toString();
+  return qs ? `/collection?${qs}` : '/collection';
 }
 
 type AppRoute =
@@ -79,7 +120,7 @@ function parseRoute(pathname: string): AppRoute {
 
 function RouteLoadingFallback() {
   return (
-    <div className="min-h-screen bg-[#FAF5EB] text-[#0E1B38] flex items-center justify-center px-6">
+    <div className="min-h-[60vh] bg-[#FAF5EB] text-[#0E1B38] flex items-center justify-center px-6">
       <p className="font-serif text-[22px] text-[#0E1B38]/85">Loading showcase…</p>
     </div>
   );
@@ -94,27 +135,30 @@ export function App() {
   const [activeDialog, setActiveDialog] = useState<UtilityDialogType>(null);
   const [dialogSearchQuery, setDialogSearchQuery] = useState('');
   const [quickViewProductId, setQuickViewProductId] = useState<string | null>(null);
-  const [shopCategorySync, setShopCategorySync] = useState<DiamondCategoryTab | null>(() => {
-    if (typeof window === 'undefined') return null;
-    if (window.location.pathname.replace(/\/+$/, '') === '/collection') {
-      return parseCategoryFromSearch(window.location.search);
-    }
-    return null;
-  });
-  const [enquiryInterest, setEnquiryInterest] = useState<string | undefined>(undefined);
 
+  const [collectionFilters, setCollectionFilters] = useState<CollectionFilterState>(() => {
+    if (typeof window === 'undefined') {
+      return { category: 'all', occasion: 'all', shape: 'all' };
+    }
+    if (window.location.pathname.replace(/\/+$/, '') === '/collection') {
+      return parseCollectionFiltersFromSearch(window.location.search);
+    }
+    return { category: 'all', occasion: 'all', shape: 'all' };
+  });
+
+  const [enquiryInterest, setEnquiryInterest] = useState<string | undefined>(undefined);
   const [wishlistIds, setWishlistIds] = useState<string[]>(['solitaire-ring']);
   const [bagIds, setBagIds] = useState<string[]>([]);
   const [recentIds, setRecentIds] = useState<string[]>([
+    'pear-halo-engagement-ring',
     'floral-diamond-earrings',
-    'heritage-diamond-necklace',
   ]);
 
   useEffect(() => {
     const syncRoute = () => {
       const next = parseRoute(window.location.pathname);
       if (next.view === 'collection') {
-        setShopCategorySync(parseCategoryFromSearch(window.location.search));
+        setCollectionFilters(parseCollectionFiltersFromSearch(window.location.search));
       }
       setRoute(next);
     };
@@ -166,14 +210,16 @@ export function App() {
     }
   }, [route]);
 
-  const pushRoute = (url: string, nextRoute: AppRoute) => {
+  const pushRoute = (url: string, nextRoute: AppRoute, preserveScroll = false) => {
     setActiveDialog(null);
     const currentFull = `${window.location.pathname}${window.location.search}`;
     if (currentFull !== url) {
       window.history.pushState({}, '', url);
     }
     setRoute(nextRoute);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (!preserveScroll) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   };
 
   const navigateToProductDetail = (item: DiamondCatalogItem, startIn3D = false) => {
@@ -194,10 +240,25 @@ export function App() {
     }
   };
 
-  const navigateToCollection = (category: DiamondCategoryTab = 'all') => {
-    setShopCategorySync(category);
-    const url = category === 'all' ? '/collection' : `/collection?category=${category}`;
-    pushRoute(url, { view: 'collection' });
+  const navigateToCollection = (
+    input: DiamondCategoryTab | Partial<CollectionFilterState> = 'all'
+  ) => {
+    const normalized: CollectionFilterState =
+      typeof input === 'string'
+        ? { category: input, occasion: 'all', shape: 'all' }
+        : {
+            category: input.category ?? 'all',
+            occasion: input.occasion ?? 'all',
+            shape: input.shape ?? 'all',
+          };
+
+    setCollectionFilters(normalized);
+    pushRoute(buildCollectionUrl(normalized), { view: 'collection' });
+  };
+
+  const handleCollectionFiltersChange = (nextFilters: CollectionFilterState) => {
+    setCollectionFilters(nextFilters);
+    pushRoute(buildCollectionUrl(nextFilters), { view: 'collection' }, true);
   };
 
   const navigateToShowroom = () => {
@@ -287,14 +348,11 @@ export function App() {
   };
 
   const handleOccasionChange = (_occasion: OccasionId) => {
-    setShopCategorySync('all');
+    setCollectionFilters((prev) => ({ ...prev, occasion: _occasion }));
   };
 
-  const handleExploreOccasion = (
-    _occasion: OccasionId,
-    category: DiamondCategoryTab
-  ) => {
-    navigateToCollection(category);
+  const handleExploreOccasion = (occasion: OccasionId) => {
+    navigateToCollection({ occasion });
   };
 
   const handleToggleWishlist = (id: string) => {
@@ -317,7 +375,7 @@ export function App() {
     }
     const el = document.getElementById('enquiry');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      scrollElementWithHeaderOffset(el, 'smooth');
     } else {
       handleOpenUtility('enquire');
     }
@@ -334,7 +392,7 @@ export function App() {
         onOpenUtility={handleOpenUtility}
         onOpenEarring3D={() => navigateToProduct('earring')}
         onOpenVirtualShowroom={navigateToShowroom}
-        onOpenCollection={navigateToCollection}
+        onOpenCollection={(cat) => navigateToCollection(cat ?? 'all')}
         onNavigateSection={handleNavigateSection}
         wishlistCount={wishlistIds.length}
         bagCount={bagIds.length}
@@ -355,7 +413,7 @@ export function App() {
               onOpenWishlist={() => handleOpenUtility('wishlist')}
               onOpenBag={() => handleOpenUtility('bag')}
               onEnquire={(topic) => handleEnquireAbout(topic)}
-              onBackToCollection={() => pushRoute('/collection', { view: 'collection' })}
+              onBackToCollection={() => navigateToCollection(collectionFilters)}
               onBackToHome={() => navigateBackHome('hero')}
             />
           </Suspense>
@@ -364,7 +422,8 @@ export function App() {
             <LazyCollectionPage
               wishlistIds={wishlistIds}
               bagIds={bagIds}
-              initialCategory={shopCategorySync ?? 'all'}
+              filters={collectionFilters}
+              onFiltersChange={handleCollectionFiltersChange}
               onBack={() => navigateBackHome('shop-diamonds')}
               onQuickView={handleOpenQuickView}
               onToggleWishlist={handleToggleWishlist}
@@ -372,8 +431,6 @@ export function App() {
               onOpenProduct3D={navigateToProduct}
               onOpenProductDetail={navigateToProductDetail}
               onEnquire={(title) => handleEnquireAbout(title)}
-              onOpenWishlist={() => handleOpenUtility('wishlist')}
-              onOpenBag={() => handleOpenUtility('bag')}
             />
           </Suspense>
         ) : route.view === 'virtual-showroom' ? (
@@ -392,25 +449,31 @@ export function App() {
                 onEnquire={() => handleEnquireAbout()}
                 onOpenProduct={navigateToProduct}
                 onExploreCollection={() => navigateToCollection('all')}
-                onShopRings={() => navigateToCollection('rings')}
+                onShopRings={() => navigateToCollection({ category: 'rings' })}
               />
             </div>
 
-            {/* 2. Diamond Shapes (navy transition immediately after champagne hero) */}
-            <DiamondShapeSection onExploreRings={() => navigateToCollection('rings')} />
+            {/* 2. Diamond Shapes -> links directly to filtered rings by active shape */}
+            <DiamondShapeSection
+              onExploreRings={(shape) =>
+                navigateToCollection({
+                  category: 'rings',
+                  shape: shape ?? 'all',
+                })
+              }
+            />
 
-            {/* 3. Shop by Category (returns cleanly to warm ivory) */}
+            {/* 3. Shop by Category -> links directly to filtered category */}
             <ShopDiamondsSection
               wishlistIds={wishlistIds}
               onToggleWishlist={handleToggleWishlist}
               onQuickView={handleOpenQuickView}
               onOpenProduct3D={navigateToProduct}
-              onSelectCategory={navigateToCollection}
+              onSelectCategory={(cat) => navigateToCollection({ category: cat })}
               onViewAll={() => navigateToCollection('all')}
-              externalCategory={shopCategorySync}
             />
 
-            {/* 4. Shop by Occasion (three-panel display showcase) */}
+            {/* 4. Shop by Occasion -> links directly to filtered occasion */}
             <ShopByOccasionSection
               onSelectOccasion={handleOccasionChange}
               onExploreOccasion={handleExploreOccasion}
@@ -428,13 +491,13 @@ export function App() {
       {/* Common Brand Footer Across All Website Pages */}
       <Footer
         onNavigateSection={handleNavigateSection}
-        onOpenCollection={navigateToCollection}
+        onOpenCollection={(cat) => navigateToCollection(cat ?? 'all')}
         onOpenShowroom={navigateToShowroom}
         onOpenRates={() => handleOpenUtility('rates')}
         onOpenStores={() => handleOpenUtility('stores')}
       />
 
-      {/* Utility Modals / Drawers (Quick View, Search, Recently Viewed, Wishlist, Bag, Profile, Rates, Stores) */}
+      {/* Utility Modals / Drawers */}
       <HeaderUtilityModals
         activeDialog={activeDialog}
         initialQuery={dialogSearchQuery}
@@ -452,5 +515,3 @@ export function App() {
     </div>
   );
 }
-
-export default App;

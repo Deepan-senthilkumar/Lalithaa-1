@@ -48,7 +48,7 @@ const OCCASION_PANELS: OccasionPanelItem[] = [
     id: 'engagement',
     label: 'Engagement',
     targetCategory: 'rings',
-    targetHref: '/collection?category=rings',
+    targetHref: '/collection?occasion=engagement',
     sceneSrc: '/images/categories/solitaire-ring-studio.png',
     sceneAlt:
       'Diamond solitaire engagement ring in sharp macro focus resting on a sunlit travertine plinth',
@@ -66,7 +66,7 @@ const OCCASION_PANELS: OccasionPanelItem[] = [
     id: 'wedding',
     label: 'Wedding',
     targetCategory: 'necklaces',
-    targetHref: '/collection?category=necklaces',
+    targetHref: '/collection?occasion=wedding',
     sceneSrc: '/images/occasions/occasion-wedding.webp',
     sceneAlt:
       'Graduated floral diamond bridal necklace with suspended pear drop on warm travertine stone',
@@ -85,7 +85,7 @@ const OCCASION_PANELS: OccasionPanelItem[] = [
     id: 'anniversary',
     label: 'Anniversary',
     targetCategory: 'earrings',
-    targetHref: '/collection?category=earrings',
+    targetHref: '/collection?occasion=anniversary',
     sceneSrc: '/images/categories/floral-earrings-studio.png',
     sceneAlt:
       'Articulated floral cluster and pear-drop diamond earrings displayed on warm silk',
