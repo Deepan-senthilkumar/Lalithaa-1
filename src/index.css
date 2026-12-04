@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-navy: #191B49;
+    --color-navy-dark: #12163A;
+    --color-ivory: #F8F3E9;
+    --color-gold: #C8A265;
+  }
+
+  body {
+    background-color: #F8F3E9;
+    color: #231B15;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, .font-serif {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+
+  .font-cinzel {
+    font-family: 'Cinzel', serif;
+  }
+
+  .font-sans-clean {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F4EFE6;
+}
+::-webkit-scrollbar-thumb {
+  background: #C8A265;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #191B49;
+}
+
+/* ==========================================================================
+   DIAMONDS IN MOTION HERO SIDE CURTAIN LAYER ANIMATIONS
+   GPU-only transforms on side curtains; portrait, panel, and text stay steady.
+   Bottom silk uses local subdivided WebGL cloth deformation (BottomSilkWave).
+   ========================================================================== */
+@keyframes heroLeftSilkDrift {
+  0% {
+    transform: translate3d(0px, 0px, 0) scale(1.01);
+  }
+  50% {
+    transform: translate3d(-6px, 8px, 0) scale(1.022);
+  }
+  100% {
+    transform: translate3d(2px, -4px, 0) scale(1.012);
+  }
+}
+
+.hero-left-silk-motion {
+  animation: heroLeftSilkDrift 11s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+[data-hero-paused='true'] .hero-motion-layer {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-motion-layer {
+    animation: none !important;
+    transform: none !important;
+  }
+  .hero-facet-glint,
+  .hero-piece-brighten {
+    display: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   HERO JEWELLERY FACET GLINT & HOVER SHEEN (ONE-SHOT INTRO + POINTER HOVER)
+   ========================================================================== */
+@keyframes heroFacetGlint {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+  }
+  38% {
+    opacity: 0.92;
+    transform: translate(-50%, -50%) scale(1.04) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45) rotate(24deg);
+  }
+}
+
+@keyframes heroPieceBriefBrighten {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  32% {
+    opacity: 0.85;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 0.14;
+    transform: scale(1);
+  }
+}
+
+.hero-facet-glint {
+  opacity: 0;
+  animation: heroFacetGlint 920ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  will-change: opacity, transform;
+}
+
+.hero-piece-brighten {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-piece-brighten-active {
+    animation: heroPieceBriefBrighten 680ms ease-out 1 forwards;
+    will-change: opacity, transform;
+  }
+}
+
+@keyframes shapeStoneEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.shape-stone-enter {
+  animation: shapeStoneEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+@keyframes earringPendulumSway {
+  0%,
+  100% {
+    transform: translateY(-3px) rotate(-2.4deg);
+  }
+  25% {
+    transform: translateY(3.5px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(2.4deg);
+  }
+  75% {
+    transform: translateY(3.5px) rotate(0deg);
+  }
+}
+
+.shop-earring-sway {
+  transform-origin: 50% 8%;
+  animation: earringPendulumSway 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shape-stone-enter,
+  .shop-earring-sway {
+    animation: none !important;
+    transform: none !important;
+  }
+}

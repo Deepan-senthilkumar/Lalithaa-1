@@ -1,0 +1,15 @@
+.lj-portrait { position: relative; width: 100%; }
+.lj-portrait > img { display: block; width: 100%; height: auto; }
+.lj-hotspot { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; border: 1px solid #ead5a0; border-radius: 50%; background: #101d37; color: #fff; cursor: pointer; font-size: 23px; }
+.lj-hotspot:focus-visible { outline: 3px solid #f2c66f; outline-offset: 3px; }
+.lj-earring { left: 46%; top: 33%; }
+.lj-necklace { left: 53%; top: 65%; }
+.lj-dialog { box-sizing: border-box; position: fixed; margin: 0 0 0 auto; inset: 0 0 0 auto; width: min(460px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; padding: 24px; background: #f3eee6; color: #101d37; }
+.lj-dialog::backdrop { background: #08102360; }
+.lj-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.lj-stage { height: min(58dvh, 480px); }
+.lj-stage canvas { display: block; }
+@media (max-width: 600px) {
+  .lj-dialog { inset: auto 0 0; margin: 0; width: 100vw; height: auto; max-height: 88dvh; }
+  .lj-stage { height: 48dvh; }
+}
