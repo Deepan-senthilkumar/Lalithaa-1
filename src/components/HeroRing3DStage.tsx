@@ -117,7 +117,7 @@ function RingAssembly({
   const signaledReadyRef = useRef(false);
 
   // Clone loaded GLB subtree cleanly, center via Box3, refine baseline silver & faceted diamond finish
-  const { centeredRing, shadowTexture, worldPosition } = useMemo(() => {
+  const { centeredRing, createdMats, shadowTexture, worldPosition } = useMemo(() => {
     const root = gltfScene.clone(true);
     const createdMats: THREE.Material[] = [];
 
@@ -204,6 +204,7 @@ function RingAssembly({
 
     return {
       centeredRing: root,
+      createdMats,
       shadowTexture: createSoftShadowTexture(),
       worldPosition: anchorWorld,
     };
@@ -212,22 +213,25 @@ function RingAssembly({
   useEffect(() => {
     return () => {
       shadowTexture?.dispose();
+      for (const m of createdMats) {
+        m?.dispose();
+      }
     };
-  }, [shadowTexture]);
+  }, [shadowTexture, createdMats]);
 
-  // Lock orthographic zoom to canvas pixel height + aim strictly perpendicular at world anchor offset
+  // Lock orthographic zoom to canvas pixel height while keeping camera perpendicular to (0,0,0)
+  // so <group position={worldPosition}> lands exactly at (72.2%, 63.5%) of the 939x646 frame
   useEffect(() => {
     if (!(camera instanceof THREE.OrthographicCamera)) return;
     const safeH = Math.max(size.height, 1);
     camera.zoom = safeH / WORLD_HEIGHT;
 
-    const camDir = new THREE.Vector3(1.6, 6.4, 6.1).normalize();
-    const camPos = worldPosition.clone().addScaledVector(camDir, 10);
-    camera.position.copy(camPos);
-    camera.lookAt(worldPosition);
+    const camDir = new THREE.Vector3(1.6, 6.4, 6.1).normalize().multiplyScalar(10);
+    camera.position.copy(camDir);
+    camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, size.width, size.height, worldPosition, invalidate]);
+  }, [camera, size.width, size.height, invalidate]);
 
   useFrame((_, delta) => {
     if (!isActive) return;
