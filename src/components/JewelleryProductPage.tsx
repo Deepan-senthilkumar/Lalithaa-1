@@ -94,8 +94,6 @@ export function JewelleryProductPage({
   onToggleWishlist,
   onAddToBag,
   onSelectProduct,
-  onOpenWishlist,
-  onOpenBag,
   onEnquire,
   onBackToCollection,
   onBackToHome,
@@ -198,11 +196,12 @@ export function JewelleryProductPage({
   const isSaved = wishlistIds.includes(product.id);
   const isInBag = bagIds.includes(product.id);
 
-  const relatedItems = useMemo(
-    () =>
-      SITE_CATALOG_ENTRIES.filter((entry) => entry.id !== product.id).slice(0, 3),
-    [product.id]
-  );
+  const relatedItems = useMemo(() => {
+    const others = SITE_CATALOG_ENTRIES.filter((entry) => entry.id !== product.id);
+    const sameCategory = others.filter((entry) => entry.category === product.category);
+    const paired = others.filter((entry) => entry.category !== product.category);
+    return [...sameCategory, ...paired].slice(0, 3);
+  }, [product.id, product.category]);
 
   const whatsappHref = `${WHATSAPP_BASE}?text=${encodeURIComponent(
     `Namaste Lalithaa Jewellery Concierge, I would like a quotation for "${product.title}" in ${selectedMetal} (${selectedSize}).`
@@ -217,11 +216,14 @@ export function JewelleryProductPage({
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#FAF5EB] text-[#0E1B38] selection:bg-[#0E1B38] selection:text-[#FAF6EE]">
-      {/* Sticky Showroom Top Header with Breadcrumb, Wishlist & Bag */}
-      <header className="sticky top-0 z-40 w-full bg-[#FAF6EE]/95 backdrop-blur-md border-b border-[#E4D6C2] shrink-0">
-        <div className="max-w-[1680px] mx-auto px-5 sm:px-8 lg:px-10 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+    <div className="w-full bg-gradient-to-b from-[#FAF5EB] via-[#F7EFE2] to-[#F3EAD8] text-[#0E1B38]">
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 pt-5 pb-12 sm:pt-7 sm:pb-16">
+        {/* Quiet Contextual Breadcrumb + Back Link */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E2D4BF]">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-2 text-[12px] font-sans-clean text-[#6E5E4F] min-w-0"
+          >
             <a
               href="/"
               onClick={(e) => {
@@ -232,238 +234,181 @@ export function JewelleryProductPage({
                   onBackToCollection();
                 }
               }}
-              className="inline-flex items-center gap-2.5 text-[#0E1B38] hover:text-[#7D5B2B] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E1B38] rounded-xs"
+              className="hover:text-[#0E1B38] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38] rounded-xs"
             >
-              <svg
-                width="24"
-                height="18"
-                viewBox="0 0 36 26"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="shrink-0"
-                aria-hidden="true"
-              >
-                <path
-                  d="M18 2C15.5 6.8 14.5 11.2 14.5 15.2C14.5 18 16 20 18 21.5C20 20 21.5 18 21.5 15.2C21.5 11.2 20.5 6.8 18 2Z"
-                  stroke="#B58E4C"
-                  strokeWidth="1.4"
-                />
-                <path
-                  d="M14.8 18.8C10.5 17 7.5 13 6.2 7.2C10.4 8.2 13.3 11 14.8 14.6"
-                  stroke="#B58E4C"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M21.2 18.8C25.5 17 28.5 13 29.8 7.2C25.6 8.2 22.7 11 21.2 14.6"
-                  stroke="#B58E4C"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span className="font-serif text-[18px] sm:text-[20px] font-medium tracking-[-0.01em]">
-                Lalithaa
-              </span>
+              Home
             </a>
-
-            <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-2 text-[12.5px] font-sans-clean text-[#5A4F44] truncate">
-              <span className="text-[#C8B8A2]">/</span>
-              <button
-                type="button"
-                onClick={onBackToCollection}
-                className="hover:text-[#0E1B38] transition-colors cursor-pointer"
-              >
-                Products
-              </button>
-              <span className="text-[#C8B8A2]">/</span>
-              <span className="text-[#0E1B38] font-medium truncate">{product.title}</span>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <span className="text-[#C8B8A2]" aria-hidden="true">
+              /
+            </span>
             <button
               type="button"
               onClick={onBackToCollection}
-              className="inline-flex items-center gap-1.5 text-[12.5px] sm:text-[13px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] transition-colors cursor-pointer px-2 py-1"
+              className="hover:text-[#0E1B38] transition-colors cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>All Products</span>
+              Diamond Collection
             </button>
+            <span className="text-[#C8B8A2]" aria-hidden="true">
+              /
+            </span>
+            <span className="text-[#0E1B38] font-medium truncate">{product.title}</span>
+          </nav>
 
-            {onOpenWishlist && (
-              <button
-                type="button"
-                onClick={onOpenWishlist}
-                aria-label="Open wishlist"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[12px] font-sans-clean font-medium cursor-pointer"
-              >
-                <Heart
-                  className={`w-3.5 h-3.5 ${
-                    wishlistIds.length > 0 ? 'fill-[#8B2635] text-[#8B2635]' : 'text-[#0E1B38]'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>({wishlistIds.length})</span>
-              </button>
-            )}
-
-            {onOpenBag && (
-              <button
-                type="button"
-                onClick={onOpenBag}
-                aria-label="Open shopping bag"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1B38] hover:bg-[#192852] text-[#FAF6EE] text-[12px] font-sans-clean font-medium cursor-pointer"
-              >
-                <ShoppingBag className="w-3.5 h-3.5 text-[#E6C792]" aria-hidden="true" />
-                <span>({bagIds.length})</span>
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={onBackToCollection}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] transition-colors cursor-pointer shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>All Diamond Pieces</span>
+          </button>
         </div>
-      </header>
 
-      {/* Main Split Product Showcase */}
-      <main className="flex-1 w-full max-w-[1680px] mx-auto">
-        <div className="flex flex-col lg:grid lg:grid-cols-[1.28fr_1fr] border-b border-[#E2D4BF]">
-          {/* Left Stage: Adaptive Photographic Gallery & Optional 3D Inspector */}
+        {/* Main Split Product Showcase (Echoes Hero Proportions & Ivory/Navy Editorial Palette) */}
+        <div className="mt-7 lg:mt-9 grid grid-cols-1 lg:grid-cols-[1.16fr_1fr] gap-8 lg:gap-12 items-start">
+          {/* Left Gallery Stage + Thumbnails */}
           <section
             aria-label={`${product.title} visual gallery`}
-            style={{
-              background: isCharcoalStage
-                ? 'radial-gradient(ellipse 68% 58% at 50% 36%, rgba(57,57,57,0.95) 0%, rgba(28,35,45,0.98) 56%, #131820 100%)'
-                : 'radial-gradient(circle at 50% 45%, #FBF6EC 0%, #EFE2CE 62%, #E3CFAF 100%)',
-            }}
-            className="relative flex flex-col justify-between px-5 sm:px-8 lg:px-10 py-6 sm:py-8 min-h-[440px] sm:min-h-[520px] lg:min-h-[660px] overflow-hidden transition-colors duration-300"
+            className="w-full"
           >
-            {/* Top Bar: Image / 3D Switch (when .glb exists) + Hint */}
-            <div className="relative z-20 flex flex-wrap items-center justify-between gap-3">
-              {product.modelUrl ? (
-                <div
-                  role="group"
-                  aria-label="Product display mode"
-                  className={`inline-flex items-center rounded-full border p-1 backdrop-blur-xs ${
-                    isCharcoalStage
-                      ? 'border-white/25 bg-[#101620]/65'
-                      : 'border-[#0E1B38]/20 bg-[#FFFDF8]/85'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'image'}
-                    onClick={() => setViewMode('image')}
-                    className={`px-4 py-1.5 rounded-full text-[12.5px] font-sans-clean font-medium transition-colors cursor-pointer ${
-                      viewMode === 'image'
-                        ? 'bg-[#0E1B38] text-[#FAF6EE]'
-                        : isCharcoalStage
-                          ? 'text-[#F5EFE6]/85 hover:text-white'
-                          : 'text-[#0E1B38]/75 hover:text-[#0E1B38]'
+            <div
+              style={{
+                background: isCharcoalStage
+                  ? 'radial-gradient(ellipse 68% 58% at 50% 36%, rgba(57,57,57,0.95) 0%, rgba(28,35,45,0.98) 56%, #131820 100%)'
+                  : 'radial-gradient(circle at 50% 44%, #FDF9F2 0%, #EFE2CE 64%, #E3CFAF 100%)',
+              }}
+              className="relative flex flex-col justify-between rounded-[4px] border border-[#E2D4BF] shadow-[0_14px_38px_rgba(14,27,56,0.06)] px-5 sm:px-8 py-5 sm:py-7 min-h-[380px] sm:min-h-[460px] lg:min-h-[540px] overflow-hidden transition-colors duration-300"
+            >
+              {/* Top Stage Toolbar: Photos / 3D Switch & Live Hint */}
+              <div className="relative z-20 flex flex-wrap items-center justify-between gap-3">
+                {product.modelUrl ? (
+                  <div
+                    role="group"
+                    aria-label="Product display mode"
+                    className={`inline-flex items-center rounded-[2px] border p-0.5 backdrop-blur-xs ${
+                      isCharcoalStage
+                        ? 'border-white/25 bg-[#101620]/70'
+                        : 'border-[#0E1B38]/20 bg-[#FAF4EC]/90'
                     }`}
                   >
-                    Photos ({product.gallery.length})
-                  </button>
+                    <button
+                      type="button"
+                      aria-pressed={viewMode === 'image'}
+                      onClick={() => setViewMode('image')}
+                      className={`px-4 py-1.5 rounded-[2px] text-[12px] font-sans-clean font-medium transition-colors cursor-pointer ${
+                        viewMode === 'image'
+                          ? 'bg-[#0E1B38] text-[#FAF6EE]'
+                          : isCharcoalStage
+                            ? 'text-[#F5EFE6]/85 hover:text-white'
+                            : 'text-[#0E1B38]/75 hover:text-[#0E1B38]'
+                      }`}
+                    >
+                      Photos ({product.gallery.length})
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={viewMode === '3d'}
+                      onClick={enter3DMode}
+                      className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[2px] text-[12px] font-sans-clean font-medium transition-colors cursor-pointer ${
+                        viewMode === '3d'
+                          ? 'bg-[#FAF6EE] text-[#0E1B38]'
+                          : isCharcoalStage
+                            ? 'text-[#F5EFE6]/85 hover:text-white'
+                            : 'text-[#0E1B38]/75 hover:text-[#0E1B38]'
+                      }`}
+                    >
+                      <Box className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>3D View</span>
+                    </button>
+                  </div>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[2px] border border-[#D4C3AA] bg-[#FAF4EC]/90 text-[11.5px] font-sans-clean font-medium text-[#7D5B2B]">
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{activeMedia?.label ?? 'Salon View'}</span>
+                  </span>
+                )}
+
+                {failed3D && viewMode === 'image' && product.modelUrl && (
                   <button
                     type="button"
-                    aria-pressed={viewMode === '3d'}
-                    onClick={enter3DMode}
-                    className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[12.5px] font-sans-clean font-medium transition-colors cursor-pointer ${
-                      viewMode === '3d'
-                        ? 'bg-[#FAF6EE] text-[#0E1B38]'
-                        : isCharcoalStage
-                          ? 'text-[#F5EFE6]/85 hover:text-white'
-                          : 'text-[#0E1B38]/75 hover:text-[#0E1B38]'
-                    }`}
+                    onClick={() => {
+                      setFailed3D(false);
+                      setViewMode('3d');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border border-[#C8A265] bg-[#101620]/75 text-[#FAF6EE] text-[12px] font-sans-clean font-medium cursor-pointer"
                   >
-                    <Box className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>3D View</span>
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Retry 3D</span>
                   </button>
-                </div>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#D4C3AA] bg-[#FFFDF8]/85 text-[11.5px] font-sans-clean font-medium text-[#7D5B2B]">
-                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{activeMedia?.label ?? 'Studio Gallery'}</span>
-                </span>
-              )}
+                )}
 
-              {failed3D && viewMode === 'image' && product.modelUrl && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFailed3D(false);
-                    setViewMode('3d');
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#C8A265] bg-[#101620]/75 text-[#FAF6EE] text-[12px] font-sans-clean font-medium cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Retry 3D</span>
-                </button>
-              )}
+                {viewMode === '3d' && (
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="px-3 py-1 rounded-[2px] bg-[#101620]/70 border border-white/15 text-[11.5px] font-sans-clean text-[#ECE5DA]"
+                  >
+                    {is3DReady ? 'Drag to rotate · Scroll to zoom' : 'Loading interactive 3D…'}
+                  </span>
+                )}
+              </div>
 
-              {viewMode === '3d' && (
-                <span
-                  role="status"
-                  aria-live="polite"
-                  className="px-3.5 py-1 rounded-full bg-[#101620]/65 border border-white/15 text-[11.5px] font-sans-clean text-[#ECE5DA]"
-                >
-                  {is3DReady ? 'Drag to rotate · Scroll to zoom' : 'Loading interactive 3D…'}
-                </span>
-              )}
+              {/* Main Visual Stage */}
+              <div className="relative z-10 flex-1 flex items-center justify-center my-4 min-h-[280px] sm:min-h-[340px]">
+                {viewMode === '3d' && product.modelUrl && (
+                  <div
+                    ref={stage3DRef}
+                    aria-label={`Interactive 3D view of ${product.title}`}
+                    className={`absolute inset-0 w-full h-full touch-none transition-opacity duration-200 ${
+                      is3DReady ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none z-0'
+                    }`}
+                  />
+                )}
+
+                {!(viewMode === '3d' && is3DReady) && activeMedia && (
+                  <div className="relative z-[5] w-full max-w-[520px] flex items-center justify-center">
+                    {activeMedia.surface === 'editorial' ? (
+                      <div className="w-full rounded-[4px] overflow-hidden border border-[#DFD2C0] shadow-[0_18px_42px_rgba(14,27,56,0.12)] bg-[#F7EDE3]">
+                        <img
+                          src={activeMedia.src}
+                          alt={activeMedia.alt}
+                          className="w-full max-h-[410px] object-contain mx-auto select-none"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-full max-w-[440px] aspect-square flex items-center justify-center">
+                        <img
+                          src={activeMedia.src}
+                          alt={activeMedia.alt}
+                          style={
+                            activeMedia.surface === 'charcoal'
+                              ? {
+                                  WebkitMaskImage:
+                                    'radial-gradient(ellipse 90% 90% at 50% 50%, #000 66%, transparent 99%)',
+                                  maskImage:
+                                    'radial-gradient(ellipse 90% 90% at 50% 50%, #000 66%, transparent 99%)',
+                                }
+                              : undefined
+                          }
+                          className={`w-full h-full object-contain select-none ${
+                            activeMedia.surface === 'cutout'
+                              ? 'p-4 drop-shadow-[0_18px_24px_rgba(62,40,14,0.22)]'
+                              : ''
+                          }`}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Centerpiece Display */}
-            <div className="relative z-10 flex-1 flex items-center justify-center my-5 min-h-[290px] sm:min-h-[360px]">
-              {viewMode === '3d' && product.modelUrl && (
-                <div
-                  ref={stage3DRef}
-                  aria-label={`Interactive 3D view of ${product.title}`}
-                  className={`absolute inset-0 w-full h-full touch-none transition-opacity duration-200 ${
-                    is3DReady ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none z-0'
-                  }`}
-                />
-              )}
-
-              {!(viewMode === '3d' && is3DReady) && activeMedia && (
-                <div className="relative z-[5] w-full max-w-[540px] flex items-center justify-center">
-                  {activeMedia.surface === 'editorial' ? (
-                    <div className="w-full rounded-[14px] overflow-hidden border border-[#DFD2C0] shadow-[0_22px_50px_rgba(14,27,56,0.14)] bg-[#F7EDE3]">
-                      <img
-                        src={activeMedia.src}
-                        alt={activeMedia.alt}
-                        className="w-full max-h-[430px] object-contain mx-auto select-none"
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-full max-w-[460px] aspect-square flex items-center justify-center">
-                      <img
-                        src={activeMedia.src}
-                        alt={activeMedia.alt}
-                        style={
-                          activeMedia.surface === 'charcoal'
-                            ? {
-                                WebkitMaskImage:
-                                  'radial-gradient(ellipse 90% 90% at 50% 50%, #000 66%, transparent 99%)',
-                                maskImage:
-                                  'radial-gradient(ellipse 90% 90% at 50% 50%, #000 66%, transparent 99%)',
-                              }
-                            : undefined
-                        }
-                        className={`w-full h-full object-contain select-none ${
-                          activeMedia.surface === 'cutout'
-                            ? 'p-4 drop-shadow-[0_18px_24px_rgba(62,40,14,0.22)]'
-                            : ''
-                        }`}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Bottom Multi-Angle Thumbnail Strip */}
+            {/* Thumbnail Strip Directly Below Gallery Frame */}
             {product.gallery.length > 1 && (
               <div
                 role="group"
                 aria-label="Product angle thumbnails"
-                className="relative z-20 flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2"
+                className="mt-4 flex flex-wrap items-center gap-3 sm:gap-4"
               >
                 {product.gallery.map((media, idx) => {
                   const isSelected = activeMediaIndex === idx && viewMode === 'image';
@@ -477,19 +422,15 @@ export function JewelleryProductPage({
                         setViewMode('image');
                       }}
                       aria-pressed={isSelected}
-                      className="group flex flex-col items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38] rounded-lg"
+                      className="group flex flex-col items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38] rounded-xs"
                     >
                       <div
-                        className={`w-[58px] h-[58px] sm:w-[68px] sm:h-[68px] rounded-[10px] overflow-hidden transition-all ${
-                          isDarkThumb ? 'bg-[#2A2E35]' : 'bg-[#F8F1E5]'
+                        className={`w-[62px] h-[62px] sm:w-[70px] sm:h-[70px] rounded-[4px] overflow-hidden transition-all ${
+                          isDarkThumb ? 'bg-[#242932]' : 'bg-[#F8F1E5]'
                         } ${
                           isSelected
-                            ? isCharcoalStage
-                              ? 'border-2 border-[#FAF6EE] shadow-md'
-                              : 'border-2 border-[#0E1B38] shadow-sm'
-                            : isCharcoalStage
-                              ? 'border border-white/25 opacity-80 group-hover:opacity-100'
-                              : 'border border-[#D8CBB8] opacity-80 group-hover:opacity-100'
+                            ? 'border-2 border-[#0E1B38] shadow-xs'
+                            : 'border border-[#D8CBB8] opacity-80 group-hover:opacity-100'
                         }`}
                       >
                         <img
@@ -503,14 +444,8 @@ export function JewelleryProductPage({
                         />
                       </div>
                       <span
-                        className={`text-[11.5px] font-sans-clean tracking-wide ${
-                          isCharcoalStage
-                            ? isSelected
-                              ? 'text-[#FAF6EE] font-medium'
-                              : 'text-[#D6D0C6]/75'
-                            : isSelected
-                              ? 'text-[#0E1B38] font-medium'
-                              : 'text-[#5A4E41]'
+                        className={`text-[11px] font-sans-clean tracking-wide ${
+                          isSelected ? 'text-[#0E1B38] font-medium' : 'text-[#6E5E4F]'
                         }`}
                       >
                         {media.label}
@@ -522,232 +457,233 @@ export function JewelleryProductPage({
             )}
           </section>
 
-          {/* Right Panel: Specifications, Options, Actions & Craftsmanship */}
+          {/* Right Panel: Editorial Specifications, Customization & Concierge Actions */}
           <aside
             aria-label={`${product.title} details and specifications`}
-            className="bg-[#FFFDF8] px-6 sm:px-10 lg:px-12 py-8 sm:py-10 lg:py-12 border-t lg:border-t-0 lg:border-l border-[#E2D4BF] flex flex-col justify-between"
+            className="w-full max-w-[540px] pt-1 lg:pt-2"
           >
-            <div className="max-w-[490px] w-full mx-auto lg:mx-0">
-              <div className="flex items-center gap-2.5">
-                <span className="w-7 h-[1.5px] bg-[#B8925A]" aria-hidden="true" />
-                <p className="font-sans-clean text-[11px] uppercase tracking-[0.2em] text-[#8A6836] font-medium">
-                  {product.categoryDisplay}
+            <div className="w-10 h-[1.5px] bg-[#C8A265] mb-3.5" aria-hidden="true" />
+            <p className="font-sans-clean text-[11px] uppercase tracking-[0.2em] text-[#8A6836] font-medium">
+              {product.categoryDisplay}
+            </p>
+
+            <h1 className="mt-2 font-serif font-normal text-[36px] sm:text-[42px] xl:text-[46px] leading-[1.06] tracking-[-0.015em] text-[#0E1B38]">
+              {product.editorialTitleLines[0]}
+              <br />
+              {product.editorialTitleLines[1]}
+            </h1>
+
+            <p className="mt-3.5 font-sans-clean text-[14.5px] sm:text-[15.5px] leading-[1.6] text-[#28334A]">
+              {product.longDescription}
+            </p>
+
+            <div className="mt-4 inline-flex items-center gap-2 rounded-[2px] border border-[#E2D4BF] bg-[#FAF4EC] px-3.5 py-2 text-[12px] font-sans-clean font-medium text-[#0E1B38]">
+              <ShieldCheck className="w-4 h-4 text-[#8A6836] shrink-0" aria-hidden="true" />
+              <span>{product.certification}</span>
+            </div>
+
+            {/* Preferred Metal Finish */}
+            <div className="mt-6 pt-5 border-t border-[#E2D4BF]">
+              <span className="block text-[11px] font-sans-clean uppercase tracking-[0.18em] text-[#8A6836] font-medium">
+                Preferred Metal Finish
+              </span>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {product.metalOptions.map((metal) => {
+                  const active = selectedMetal === metal;
+                  return (
+                    <button
+                      key={metal}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedMetal(metal)}
+                      className={`px-3.5 py-2 rounded-[2px] text-[12.5px] font-sans-clean font-medium border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#0E1B38] text-[#FAF6EE] border-[#0E1B38]'
+                          : 'bg-[#FFFDF8] text-[#0E1B38] border-[#DFD2C0] hover:border-[#8A6836]'
+                      }`}
+                    >
+                      {metal}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Sizing / Fit Selector */}
+            <div className="mt-5">
+              <span className="block text-[11px] font-sans-clean uppercase tracking-[0.18em] text-[#8A6836] font-medium">
+                {product.sizeLabel}
+              </span>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {product.sizeOptions.map((sizeOpt) => {
+                  const active = selectedSize === sizeOpt;
+                  return (
+                    <button
+                      key={sizeOpt}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedSize(sizeOpt)}
+                      className={`px-3.5 py-1.5 rounded-[2px] text-[12px] font-sans-clean font-medium border transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[#0E1B38] bg-[#0E1B38]/8 text-[#0E1B38]'
+                          : 'bg-[#FFFDF8] text-[#28334A] border-[#DFD2C0] hover:border-[#0E1B38]'
+                      }`}
+                    >
+                      {sizeOpt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Primary Action Controls */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onAddToBag?.(product.id)}
+                className="flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#0E1B38] bg-[#0E1B38] hover:bg-[#192852] text-[#FAF6EE] px-6 py-3 text-[13px] font-sans-clean font-medium tracking-wide transition-colors cursor-pointer"
+              >
+                {isInBag ? (
+                  <>
+                    <Check className="w-4 h-4 text-[#E6C792]" aria-hidden="true" />
+                    <span>Added to Bag</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-4 h-4 text-[#E6C792]" aria-hidden="true" />
+                    <span>Add to Bag</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onToggleWishlist?.(product.id)}
+                aria-pressed={isSaved}
+                className={`inline-flex items-center justify-center gap-2 rounded-[2px] border px-5 py-3 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer ${
+                  isSaved
+                    ? 'border-[#8B2635] bg-[#8B2635]/8 text-[#8B2635]'
+                    : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38]'
+                }`}
+              >
+                <Heart
+                  className={`w-4 h-4 ${isSaved ? 'fill-[#8B2635] text-[#8B2635]' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{isSaved ? 'Saved' : 'Wishlist'}</span>
+              </button>
+
+              {product.modelUrl && (
+                <button
+                  type="button"
+                  onClick={enter3DMode}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#0E1B38] bg-[#FAF4EC] hover:bg-[#0E1B38] text-[#0E1B38] hover:text-[#FAF6EE] px-5 py-2.5 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer"
+                >
+                  <Box className="w-4 h-4" aria-hidden="true" />
+                  <span>{viewMode === '3d' ? 'Reset 3D View' : 'Inspect in 360° / 3D'}</span>
+                </button>
+              )}
+
+              <div className="w-full flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 min-w-[195px] inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#DFD2C0] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38] px-4 py-2.5 text-[12.5px] font-sans-clean font-medium transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
+                  <span>Enquire on WhatsApp</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleConciergeClick}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-[#DFD2C0] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38] px-3.5 py-2.5 text-[12.5px] font-sans-clean font-medium transition-colors cursor-pointer"
+                >
+                  <span>Request Quote</span>
+                </button>
+
+                <a
+                  href="tel:04428141177"
+                  className="inline-flex items-center gap-1.5 text-[12.5px] font-sans-clean font-medium text-[#7D5B2B] hover:text-[#0E1B38] transition-colors px-1"
+                >
+                  <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>044 - 2814 1177</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Structured Specification Tabs */}
+            <div className="mt-7 pt-5 border-t border-[#E2D4BF]">
+              <div
+                role="tablist"
+                aria-label="Product specification tabs"
+                className="flex items-center gap-6 border-b border-[#E2D4BF]"
+              >
+                {(
+                  [
+                    { id: 'specs', label: 'Specifications' },
+                    { id: 'craft', label: 'Craft & Setting' },
+                    { id: 'promise', label: 'Lalithaa Promise' },
+                  ] as { id: DetailTabId; label: string }[]
+                ).map((tab) => {
+                  const active = detailTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setDetailTab(tab.id)}
+                      className={`pb-2.5 text-[12.5px] font-sans-clean font-medium border-b-2 transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[#0E1B38] text-[#0E1B38]'
+                          : 'border-transparent text-[#6A5D50] hover:text-[#0E1B38]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {detailTab === 'specs' && (
+                <dl className="mt-4 divide-y divide-[#EDE2D0] text-[12.5px] font-sans-clean">
+                  <div className="py-2.5 flex justify-between gap-4">
+                    <dt className="text-[#7A6B5C]">Selected Finish</dt>
+                    <dd className="font-medium text-[#0E1B38] text-right">{selectedMetal}</dd>
+                  </div>
+                  <div className="py-2.5 flex justify-between gap-4">
+                    <dt className="text-[#7A6B5C]">Selected Fit</dt>
+                    <dd className="font-medium text-[#0E1B38] text-right">{selectedSize}</dd>
+                  </div>
+                  {product.specRows.map((row) => (
+                    <div key={row.label} className="py-2.5 flex justify-between gap-4">
+                      <dt className="text-[#7A6B5C]">{row.label}</dt>
+                      <dd className="font-medium text-[#0E1B38] text-right">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              {detailTab === 'craft' && (
+                <p className="mt-4 text-[13.5px] font-sans-clean leading-relaxed text-[#28334A]">
+                  {product.craftHighlight}
                 </p>
-              </div>
+              )}
 
-              <h1 className="mt-2.5 font-serif font-normal text-[36px] sm:text-[42px] xl:text-[48px] leading-[1.04] tracking-[-0.015em] text-[#0E1B38]">
-                {product.editorialTitleLines[0]}
-                <br />
-                {product.editorialTitleLines[1]}
-              </h1>
-
-              <p className="mt-3.5 font-sans-clean text-[14.5px] sm:text-[15.5px] leading-[1.6] text-[#28334A]">
-                {product.longDescription}
-              </p>
-
-              {/* Certification Pill */}
-              <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#E5D8C5] bg-[#FAF5EB] px-3.5 py-2 text-[12px] font-sans-clean font-medium text-[#0E1B38]">
-                <ShieldCheck className="w-4 h-4 text-[#8A6836] shrink-0" aria-hidden="true" />
-                <span>{product.certification}</span>
-              </div>
-
-              {/* Metal Selector */}
-              <div className="mt-6 pt-5 border-t border-[#ECE2D0]">
-                <span className="block text-[11px] font-sans-clean uppercase tracking-[0.18em] text-[#8A6836] font-medium">
-                  Preferred Metal Finish
-                </span>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {product.metalOptions.map((metal) => {
-                    const active = selectedMetal === metal;
-                    return (
-                      <button
-                        key={metal}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setSelectedMetal(metal)}
-                        className={`px-3.5 py-2 rounded-lg text-[12.5px] font-sans-clean font-medium border transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#0E1B38] text-[#FAF6EE] border-[#0E1B38]'
-                            : 'bg-[#FAF5EB] text-[#0E1B38] border-[#DFD2C0] hover:border-[#8A6836]'
-                        }`}
-                      >
-                        {metal}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Fit / Sizing Selector */}
-              <div className="mt-5">
-                <span className="block text-[11px] font-sans-clean uppercase tracking-[0.18em] text-[#8A6836] font-medium">
-                  {product.sizeLabel}
-                </span>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {product.sizeOptions.map((sizeOpt) => {
-                    const active = selectedSize === sizeOpt;
-                    return (
-                      <button
-                        key={sizeOpt}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setSelectedSize(sizeOpt)}
-                        className={`px-3.5 py-1.5 rounded-lg text-[12px] font-sans-clean font-medium border transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[#0E1B38] bg-[#0E1B38]/8 text-[#0E1B38]'
-                            : 'bg-white text-[#28334A] border-[#DFD2C0] hover:border-[#0E1B38]'
-                        }`}
-                      >
-                        {sizeOpt}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Action Buttons Stack */}
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onAddToBag?.(product.id)}
-                  className="flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 rounded-full bg-[#0E1B38] hover:bg-[#192852] text-[#FAF6EE] px-6 py-3 text-[13.5px] font-sans-clean font-medium tracking-wide shadow-[0_10px_22px_rgba(14,27,56,0.16)] transition-colors cursor-pointer"
-                >
-                  {isInBag ? (
-                    <>
-                      <Check className="w-4 h-4 text-[#E6C792]" aria-hidden="true" />
-                      <span>Added to Bag</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingBag className="w-4 h-4 text-[#E6C792]" aria-hidden="true" />
-                      <span>Add to Bag</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onToggleWishlist?.(product.id)}
-                  aria-pressed={isSaved}
-                  className={`inline-flex items-center justify-center gap-2 rounded-full border px-5 py-3 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer ${
-                    isSaved
-                      ? 'border-[#8B2635] bg-[#8B2635]/8 text-[#8B2635]'
-                      : 'border-[#D8CBB8] hover:border-[#0E1B38] text-[#0E1B38]'
-                  }`}
-                >
-                  <Heart
-                    className={`w-4 h-4 ${isSaved ? 'fill-[#8B2635] text-[#8B2635]' : ''}`}
-                    aria-hidden="true"
-                  />
-                  <span>{isSaved ? 'Saved' : 'Wishlist'}</span>
-                </button>
-
-                {product.modelUrl && (
-                  <button
-                    type="button"
-                    onClick={enter3DMode}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[#B8925A] bg-[#FAF5EB] hover:bg-[#F1E5D1] text-[#0E1B38] px-5 py-2.5 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer"
-                  >
-                    <Box className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
-                    <span>{viewMode === '3d' ? 'Reset 3D Camera' : 'Inspect 360° / 3D Piece'}</span>
-                  </button>
-                )}
-
-                <div className="w-full flex flex-wrap items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={handleConciergeClick}
-                    className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 rounded-lg border border-[#0E1B38]/30 bg-white hover:bg-[#FAF5EB] text-[#0E1B38] px-4 py-2.5 text-[12.5px] font-sans-clean font-medium transition-colors cursor-pointer"
-                  >
-                    <MessageCircle className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
-                    <span>Request Showroom Quotation</span>
-                  </button>
-
-                  <a
-                    href="tel:04428141177"
-                    className="inline-flex items-center gap-1.5 text-[12.5px] font-sans-clean font-medium text-[#7D5B2B] hover:text-[#0E1B38] transition-colors px-2"
-                  >
-                    <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>044 - 2814 1177</span>
-                  </a>
-                </div>
-              </div>
-
-              {/* Structured Tabs: Specifications / Craftsmanship / Showroom Promise */}
-              <div className="mt-7 pt-5 border-t border-[#ECE2D0]">
-                <div
-                  role="tablist"
-                  aria-label="Product specification tabs"
-                  className="flex items-center gap-5 border-b border-[#ECE2D0]"
-                >
-                  {(
-                    [
-                      { id: 'specs', label: 'Specifications' },
-                      { id: 'craft', label: 'Craft & Setting' },
-                      { id: 'promise', label: 'Showroom Promise' },
-                    ] as { id: DetailTabId; label: string }[]
-                  ).map((tab) => {
-                    const active = detailTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setDetailTab(tab.id)}
-                        className={`pb-2.5 text-[12.5px] font-sans-clean font-medium border-b-2 transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[#0E1B38] text-[#0E1B38]'
-                            : 'border-transparent text-[#6A5D50] hover:text-[#0E1B38]'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {detailTab === 'specs' && (
-                  <dl className="mt-4 divide-y divide-[#F0E7D8] text-[12.5px] font-sans-clean">
-                    <div className="py-2 flex justify-between gap-4">
-                      <dt className="text-[#7A6B5C]">Selected Finish</dt>
-                      <dd className="font-medium text-[#0E1B38] text-right">{selectedMetal}</dd>
-                    </div>
-                    <div className="py-2 flex justify-between gap-4">
-                      <dt className="text-[#7A6B5C]">Selected Fit</dt>
-                      <dd className="font-medium text-[#0E1B38] text-right">{selectedSize}</dd>
-                    </div>
-                    {product.specRows.map((row) => (
-                      <div key={row.label} className="py-2 flex justify-between gap-4">
-                        <dt className="text-[#7A6B5C]">{row.label}</dt>
-                        <dd className="font-medium text-[#0E1B38] text-right">{row.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-
-                {detailTab === 'craft' && (
-                  <p className="mt-4 text-[13px] font-sans-clean leading-relaxed text-[#28334A]">
-                    {product.craftHighlight}
-                  </p>
-                )}
-
-                {detailTab === 'promise' && (
-                  <p className="mt-4 text-[13px] font-sans-clean leading-relaxed text-[#28334A]">
-                    Every natural VVS–EF diamond creation at our Panagal Park salon is accompanied by transparent stone weight and V.A. billing, independent lab certification, and complimentary annual ultrasonic cleaning and prong inspections.
-                  </p>
-                )}
-              </div>
+              {detailTab === 'promise' && (
+                <p className="mt-4 text-[13.5px] font-sans-clean leading-relaxed text-[#28334A]">
+                  Every natural VVS–EF diamond piece at our Panagal Park salon comes with transparent stone weight and V.A. billing, IGI lab dossier, and complimentary annual ultrasonic cleaning and prong checks.
+                </p>
+              )}
             </div>
           </aside>
         </div>
 
-        {/* Complementary Pieces Shelf */}
-        <section
-          aria-labelledby="related-creations-heading"
-          className="px-5 sm:px-8 lg:px-10 py-10 sm:py-12"
-        >
-          <div className="flex items-end justify-between gap-4 pb-5 border-b border-[#D8CBB8]">
+        {/* Complementary Pieces Grid */}
+        <section aria-labelledby="related-creations-heading" className="mt-14 pt-10 border-t border-[#E2D4BF]">
+          <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
             <div>
               <p className="font-sans-clean text-[10.5px] uppercase tracking-[0.2em] text-[#8A6836] font-medium">
                 Pair With
@@ -756,65 +692,73 @@ export function JewelleryProductPage({
                 id="related-creations-heading"
                 className="mt-1 font-serif text-[28px] sm:text-[32px] text-[#0E1B38]"
               >
-                Related Creations
+                Complementary Creations
               </h2>
             </div>
 
             <button
               type="button"
               onClick={onBackToCollection}
-              className="inline-flex items-center gap-1.5 text-[13px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[13px] font-sans-clean font-medium text-[#0E1B38] border-b border-[#0E1B38]/60 hover:text-[#7D5B2B] hover:border-[#7D5B2B] pb-0.5 cursor-pointer transition-colors"
             >
-              <span>Browse All</span>
+              <span>Browse Full Collection</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {relatedItems.map((rel) => {
               const relFocusClass =
-                rel.id === 'halo-engagement-rings' ? 'object-cover object-[14%_50%]' : 'object-cover object-center';
+                rel.id === 'halo-engagement-rings'
+                  ? 'object-cover object-[14%_50%]'
+                  : 'object-cover object-center';
               return (
                 <article
                   key={rel.id}
-                  className="group rounded-[12px] border border-[#DFD2C0] hover:border-[#C29C63] bg-[#FFFDF8] overflow-hidden flex items-center gap-4 p-3.5 transition-colors"
+                  data-related-card={rel.id}
+                  className="group rounded-[4px] border border-[#E2D4BF] hover:border-[#C29C63] bg-[#FFFDF8] overflow-hidden flex flex-col transition-colors"
                 >
                   <button
                     type="button"
                     onClick={() => onSelectProduct?.(rel)}
                     aria-label={`View ${rel.title} details`}
-                    className="w-24 h-24 rounded-[8px] overflow-hidden shrink-0 bg-[radial-gradient(circle_at_50%_50%,#F9F2E6_0%,#E8D6BC_100%)] cursor-pointer"
+                    className="relative aspect-[4/3] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_50%,#F9F2E6_0%,#EADAC2_65%,#DFC9A8_100%)] cursor-pointer"
                   >
                     <img
                       src={rel.image}
                       alt={rel.title}
-                      loading="lazy"
-                      className={`w-full h-full ${
-                        rel.isCutout ? 'object-contain p-2' : relFocusClass
+                      loading="eager"
+                      decoding="sync"
+                      className={`w-full h-full transition-transform duration-500 group-hover:scale-[1.03] ${
+                        rel.isCutout
+                          ? 'object-contain p-5 drop-shadow-[0_12px_16px_rgba(62,40,14,0.2)]'
+                          : relFocusClass
                       }`}
                     />
                   </button>
 
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-sans-clean uppercase tracking-[0.16em] text-[#8A6836]">
-                      {rel.category}
-                    </p>
-                    <h3 className="mt-0.5 font-serif text-[20px] leading-snug text-[#0E1B38] truncate">
-                      <button
-                        type="button"
-                        onClick={() => onSelectProduct?.(rel)}
-                        className="hover:text-[#7D5B2B] transition-colors cursor-pointer text-left"
-                      >
-                        {rel.title}
-                      </button>
-                    </h3>
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <p className="text-[10.5px] font-sans-clean uppercase tracking-[0.16em] text-[#8A6836]">
+                        {rel.categoryDisplay}
+                      </p>
+                      <h3 className="mt-1 font-serif text-[22px] leading-snug text-[#0E1B38]">
+                        <button
+                          type="button"
+                          onClick={() => onSelectProduct?.(rel)}
+                          className="hover:text-[#7D5B2B] transition-colors cursor-pointer text-left"
+                        >
+                          {rel.title}
+                        </button>
+                      </h3>
+                    </div>
                     <button
                       type="button"
                       onClick={() => onSelectProduct?.(rel)}
-                      className="mt-2 inline-flex items-center gap-1 text-[12px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] cursor-pointer"
+                      className="mt-3 self-start inline-flex items-center gap-1.5 text-[12.5px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] cursor-pointer"
                     >
                       <span>View Details</span>
-                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </article>
@@ -822,7 +766,7 @@ export function JewelleryProductPage({
             })}
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

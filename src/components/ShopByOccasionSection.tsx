@@ -1,297 +1,584 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import type { DiamondCategoryTab } from '../data/diamondCatalog';
 
-import occasionBackdropImg from '../../Section-2/5.png';
-import diamondNecklaceImg from '../../Section-2/2.png';
-import solitaireRingImg from '../../Section-2/1.png';
-import tennisBraceletImg from '../../Section-2/4.png';
-import dropEarringImg from '../../Section-2/3.png';
-
-export type OccasionId = 'wedding' | 'groom' | 'engagement';
+export type OccasionId = 'wedding' | 'engagement' | 'anniversary';
 
 interface ShopByOccasionSectionProps {
   onSelectOccasion?: (occasion: OccasionId) => void;
+  onExploreOccasion?: (occasion: OccasionId, category: DiamondCategoryTab) => void;
 }
 
-interface OccasionDetail {
+interface OccasionCropSpec {
+  desktopPosition: string;
+  desktopOrigin: string;
+  desktopScale: number;
+  mobilePosition: string;
+  mobileOrigin: string;
+  mobileScale: number;
+}
+
+interface OccasionPanelItem {
   id: OccasionId;
   label: string;
-  description: string;
-  ctaLabel: string;
+  targetCategory: DiamondCategoryTab;
+  targetHref: string;
+  sceneSrc: string;
+  sceneAlt: string;
+  isFeaturedCenter?: boolean;
+  sideOffsetSign: -1 | 0 | 1;
+  crop: OccasionCropSpec;
 }
 
-const OCCASION_LINKS: OccasionDetail[] = [
-  {
-    id: 'wedding',
-    label: 'Wedding',
-    description:
-      'Discover radiant bridal chokers, heirloom drop earrings, and signature diamond sets crafted for timeless ceremony.',
-    ctaLabel: 'Browse Bridal Diamonds',
-  },
-  {
-    id: 'groom',
-    label: 'Groom',
-    description:
-      'Refined diamond solitaires and structured diamond links designed with understated poise for formal celebrations.',
-    ctaLabel: 'Browse Groom Edit',
-  },
+interface PointerTiltState {
+  id: OccasionId | null;
+  nx: number;
+  ny: number;
+}
+
+const OCCASION_PANELS: OccasionPanelItem[] = [
   {
     id: 'engagement',
     label: 'Engagement',
-    description:
-      'Luminous solitaire mounts and delicate diamond drops created to honour every promise in natural light.',
-    ctaLabel: 'Browse Engagement Solitaires',
+    targetCategory: 'rings',
+    targetHref: '/collection?category=rings',
+    sceneSrc: '/images/categories/solitaire-ring-studio.png',
+    sceneAlt:
+      'Diamond solitaire engagement ring in sharp macro focus resting on a sunlit travertine plinth',
+    sideOffsetSign: -1,
+    crop: {
+      desktopPosition: '50% 48%',
+      desktopOrigin: '50% 48%',
+      desktopScale: 1.08,
+      mobilePosition: '50% 48%',
+      mobileOrigin: '50% 48%',
+      mobileScale: 1.12,
+    },
+  },
+  {
+    id: 'wedding',
+    label: 'Wedding',
+    targetCategory: 'necklaces',
+    targetHref: '/collection?category=necklaces',
+    sceneSrc: '/images/occasions/occasion-wedding.webp',
+    sceneAlt:
+      'Graduated floral diamond bridal necklace with suspended pear drop on warm travertine stone',
+    isFeaturedCenter: true,
+    sideOffsetSign: 0,
+    crop: {
+      desktopPosition: '88% 72%',
+      desktopOrigin: '72% 66%',
+      desktopScale: 1.12,
+      mobilePosition: '86% 64%',
+      mobileOrigin: '72% 76%',
+      mobileScale: 1.32,
+    },
+  },
+  {
+    id: 'anniversary',
+    label: 'Anniversary',
+    targetCategory: 'earrings',
+    targetHref: '/collection?category=earrings',
+    sceneSrc: '/images/categories/floral-earrings-studio.png',
+    sceneAlt:
+      'Articulated floral cluster and pear-drop diamond earrings displayed on warm silk',
+    sideOffsetSign: 1,
+    crop: {
+      desktopPosition: '59% 47%',
+      desktopOrigin: '56% 47%',
+      desktopScale: 1.08,
+      mobilePosition: '58% 47%',
+      mobileOrigin: '55% 47%',
+      mobileScale: 1.08,
+    },
   },
 ];
 
-export function ShopByOccasionSection({ onSelectOccasion }: ShopByOccasionSectionProps) {
+function buildCropStyle(crop: OccasionCropSpec): CSSProperties {
+  return {
+    '--occ-pos-desktop': crop.desktopPosition,
+    '--occ-origin-desktop': crop.desktopOrigin,
+    '--occ-scale-desktop': String(crop.desktopScale),
+    '--occ-pos-mobile': crop.mobilePosition,
+    '--occ-origin-mobile': crop.mobileOrigin,
+    '--occ-scale-mobile': String(crop.mobileScale),
+  } as CSSProperties;
+}
+
+export function ShopByOccasionSection({
+  onSelectOccasion,
+  onExploreOccasion,
+}: ShopByOccasionSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const [activeOccasion, setActiveOccasion] = useState<OccasionId>('wedding');
+
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
-  const [isVisible, setIsVisible] = useState<boolean>(() => prefersReducedMotion);
+
+  const [isTouchViewport, setIsTouchViewport] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const coarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+    return coarse || window.innerWidth < 768;
+  });
+
+  const [hasRevealed, setHasRevealed] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+
+  const [focusedId, setFocusedId] = useState<OccasionId | null>(null);
+  const [pointerState, setPointerState] = useState<PointerTiltState>({
+    id: null,
+    nx: 0,
+    ny: 0,
+  });
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onMotionChange = () => {
-      setPrefersReducedMotion(mq.matches);
-      if (mq.matches) setIsVisible(true);
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mqCoarse = window.matchMedia('(pointer: coarse)');
+
+    const syncPreferences = () => {
+      const reduced = mqReduced.matches;
+      setPrefersReducedMotion(reduced);
+      if (reduced) {
+        setHasRevealed(true);
+      }
+      setIsTouchViewport(mqCoarse.matches || window.innerWidth < 768);
     };
-    mq.addEventListener('change', onMotionChange);
 
-    if (mq.matches || typeof IntersectionObserver === 'undefined') {
-      setIsVisible(true);
-      return () => mq.removeEventListener('change', onMotionChange);
-    }
-
-    const el = sectionRef.current;
-    if (!el) return () => mq.removeEventListener('change', onMotionChange);
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.14 }
-    );
-
-    observer.observe(el);
+    syncPreferences();
+    mqReduced.addEventListener('change', syncPreferences);
+    mqCoarse.addEventListener('change', syncPreferences);
+    window.addEventListener('resize', syncPreferences, { passive: true });
     return () => {
-      observer.disconnect();
-      mq.removeEventListener('change', onMotionChange);
+      mqReduced.removeEventListener('change', syncPreferences);
+      mqCoarse.removeEventListener('change', syncPreferences);
+      window.removeEventListener('resize', syncPreferences);
     };
   }, []);
 
-  const currentOccasion =
-    OCCASION_LINKS.find((item) => item.id === activeOccasion) ?? OCCASION_LINKS[0];
+  // Trigger fixed-duration one-time entrance when ~30% of the section enters the viewport
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || hasRevealed) return;
 
-  const handleOccasionSelect = (occasion: OccasionId) => {
-    setActiveOccasion(occasion);
-    onSelectOccasion?.(occasion);
+    const checkThreshold = () => {
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      const visibleHeight = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0));
+      const requiredVisible = Math.min(rect.height * 0.3, vh * 0.45);
+      if (rect.height > 0 && visibleHeight >= requiredVisible) {
+        setHasRevealed(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (checkThreshold()) return;
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.28)) {
+            setHasRevealed(true);
+            observer?.disconnect();
+          }
+        },
+        { threshold: [0, 0.28, 0.35, 0.5] }
+      );
+      observer.observe(el);
+    }
+
+    const onScrollOrResize = () => {
+      if (checkThreshold()) {
+        document.removeEventListener('scroll', onScrollOrResize, true);
+        window.removeEventListener('scroll', onScrollOrResize);
+        window.removeEventListener('resize', onScrollOrResize);
+      }
+    };
+
+    document.addEventListener('scroll', onScrollOrResize, { passive: true, capture: true });
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    const rafId = window.requestAnimationFrame(checkThreshold);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      document.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [hasRevealed]);
+
+  const handlePanelPointerMove = (e: PointerEvent<HTMLAnchorElement>, id: OccasionId) => {
+    if (prefersReducedMotion || isTouchViewport || e.pointerType !== 'mouse') return;
+    const frame = e.currentTarget.querySelector<HTMLElement>('[data-occasion-frame="true"]');
+    const rect = (frame ?? e.currentTarget).getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const rawNx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const rawNy = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    const nx = Math.max(-1, Math.min(1, rawNx));
+    const ny = Math.max(-1, Math.min(1, rawNy));
+
+    setPointerState({ id, nx, ny });
   };
 
-  const handleExploreOccasion = () => {
-    onSelectOccasion?.(activeOccasion);
-    const targetEl =
-      document.getElementById('collection') ?? document.getElementById('shop-diamonds');
+  const handlePanelPointerEnter = (e: PointerEvent<HTMLAnchorElement>, id: OccasionId) => {
+    if (prefersReducedMotion || isTouchViewport || e.pointerType !== 'mouse') return;
+    setPointerState({ id, nx: 0, ny: 0 });
+  };
+
+  const handlePanelPointerLeave = () => {
+    setPointerState({ id: null, nx: 0, ny: 0 });
+  };
+
+  const handlePanelClick = (e: MouseEvent<HTMLAnchorElement>, item: OccasionPanelItem) => {
+    onSelectOccasion?.(item.id);
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    if (onExploreOccasion) {
+      e.preventDefault();
+      onExploreOccasion(item.id, item.targetCategory);
+      return;
+    }
+    const targetEl = document.getElementById('shop-diamonds');
     if (targetEl) {
+      e.preventDefault();
       targetEl.scrollIntoView({
         behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
       });
     }
   };
 
-  const revealClass = prefersReducedMotion
-    ? 'opacity-100 translate-y-0'
-    : `transition-all duration-700 ease-out ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
-    }`;
+  const activeHighlightId: OccasionId = pointerState.id ?? focusedId ?? 'wedding';
 
   return (
     <section
       ref={sectionRef}
       id="shop-by-occasion"
       aria-labelledby="shop-by-occasion-heading"
-      className="relative z-20 w-full bg-gradient-to-r from-[#F1D6BF] via-[#F2CFAF] to-[#FAD0A4] md:bg-none md:bg-[#F3E2CE] text-[#101B3B] select-none overflow-visible"
+      data-occasion-revealed={hasRevealed ? 'true' : 'false'}
+      data-occasion-active={activeHighlightId}
+      className="relative z-20 w-full overflow-hidden bg-[#F6EFE4] text-[#0E1B38] select-none"
     >
-      {/* Mobile-first vertical stack; on Tablet/Desktop (md+) full-bleed aspect-locked sandstone scene */}
-      <div className="relative w-full max-w-[1920px] mx-auto flex flex-col md:block md:aspect-[1902/827]">
-        {/* Copy Column: stacked above scene on mobile, overlaid on luminous left sandstone wall at md+ */}
-        <div
-          className={`relative md:absolute md:inset-y-0 md:left-0 z-20 w-full md:w-[28%] lg:w-[29%] xl:w-[28%] flex flex-col md:justify-start md:pt-[3.5%] lg:justify-center lg:pt-0 px-6 sm:px-10 pt-10 pb-5 md:pb-0 md:pl-[4.5%] lg:pl-[5.5%] xl:pl-[6%] md:pr-2 pointer-events-none ${revealClass}`}
+      {/* Fixed Warm Champagne Plaster Backdrop with Broad Curved Shadow & Soft Center Spotlight */}
+      <div
+        aria-hidden="true"
+        style={{
+          background:
+            'linear-gradient(112deg, #E9D9C8 0%, #F2E7D8 25%, #F6EFE4 50%, #F3E8D8 82%, #EAE0D1 100%)',
+        }}
+        className="pointer-events-none absolute inset-0 z-[0]"
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          background:
+            'radial-gradient(ellipse 46% 68% at 50% 44%, rgba(255,251,245,0.72) 0%, rgba(246,239,228,0.22) 55%, rgba(226,208,188,0.18) 82%, transparent 100%)',
+        }}
+        className="pointer-events-none hidden md:block absolute inset-0 z-[0]"
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          background:
+            'radial-gradient(ellipse 84% 48% at 50% 42%, rgba(255,251,245,0.54) 0%, transparent 100%)',
+        }}
+        className="pointer-events-none md:hidden absolute inset-0 z-[0]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-b from-transparent to-[#F6EFE4]/90 z-[0]"
+      />
+
+      <div className="relative z-10 max-w-[1180px] mx-auto px-5 sm:px-8 lg:px-8 pt-9 sm:pt-11 lg:pt-13 pb-9 sm:pb-11 lg:pb-12">
+        {/* Centered Editorial Heading: 8 px rise + short fade */}
+        <h2
+          id="shop-by-occasion-heading"
+          style={{
+            transitionDuration: prefersReducedMotion ? '0ms' : '420ms',
+            transform:
+              hasRevealed || prefersReducedMotion
+                ? 'translate3d(0, 0px, 0)'
+                : 'translate3d(0, 8px, 0)',
+          }}
+          className={`occasion-heading-reveal text-center font-serif font-normal text-[30px] sm:text-[36px] lg:text-[42px] leading-[1.08] tracking-[-0.015em] text-[#0E1B38] mb-5 sm:mb-7 lg:mb-8 transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            hasRevealed ? 'opacity-100' : 'opacity-0'
+          }`}
         >
-          <div className="pointer-events-auto max-w-[340px] md:max-w-[210px] lg:max-w-[320px] xl:max-w-[350px] lg:-mt-[3%]">
-            <div className="w-10 md:w-8 lg:w-11 h-[1.5px] bg-[#B8925A] mb-4 md:mb-2.5 lg:mb-4" aria-hidden="true" />
+          Shop by Occasion
+        </h2>
 
-            <h2
-              id="shop-by-occasion-heading"
-              className="font-serif font-normal text-[38px] sm:text-[44px] md:text-[30px] lg:text-[48px] xl:text-[58px] leading-[1.02] md:leading-[1.0] tracking-[-0.015em] text-[#0E1A3B]"
-            >
-              Shop by
-              <br />
-              Occasion
-            </h2>
+        {/* Three Display-Window Panels */}
+        <div className="grid grid-cols-2 md:grid-cols-[1fr_1.48fr_1fr] md:items-end gap-x-3.5 gap-y-5 sm:gap-x-5 lg:gap-x-6">
+          {OCCASION_PANELS.map((panel, panelOrderIdx) => {
+            const isCenter = Boolean(panel.isFeaturedCenter);
+            const isHovered = pointerState.id === panel.id;
+            const isFocused = focusedId === panel.id;
+            const isHighlighted = activeHighlightId === panel.id;
 
-            <p
-              aria-live="polite"
-              className="mt-3 md:mt-2 lg:mt-4 font-sans-clean font-normal text-[14px] md:text-[11.5px] lg:text-[14px] xl:text-[15px] leading-[1.55] md:leading-[1.42] lg:leading-[1.52] text-[#2B2622]/90 max-w-[34ch] md:max-w-[26ch] lg:max-w-[29ch]"
-            >
-              {currentOccasion.description}
-            </p>
+            // Entrance timeline (desktop fixed timeline vs touch simple short fade & rise)
+            let entranceTransform = 'translate3d(0, 0px, 0) scale(1)';
+            let entranceDurationMs = 0;
+            let entranceDelayMs = 0;
+            let labelDelayMs = 0;
 
-            <nav
-              aria-label="Shop by occasion categories"
-              className="mt-5 md:mt-2.5 lg:mt-5 w-full max-w-[300px] md:w-[88%] md:max-w-[180px] lg:max-w-[265px] border-b border-[#191B49]/20 divide-y divide-[#191B49]/20"
-            >
-              {OCCASION_LINKS.map((item) => {
-                const isSelected = activeOccasion === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => handleOccasionSelect(item.id)}
-                    className={`group w-full py-3 md:py-1.5 lg:py-2.5 flex items-center justify-between text-left text-[15px] md:text-[12.5px] lg:text-[15px] font-sans-clean transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191B49] rounded-xs ${isSelected
-                      ? 'text-[#0E1A3B] font-semibold'
-                      : 'text-[#101B3B]/72 font-medium hover:text-[#7D5B2B]'
-                      }`}
+            if (!prefersReducedMotion) {
+              if (isTouchViewport) {
+                entranceDurationMs = 360;
+                entranceDelayMs = isCenter ? 0 : panelOrderIdx === 0 ? 60 : 120;
+                labelDelayMs = entranceDelayMs + 140;
+                entranceTransform = hasRevealed
+                  ? 'translate3d(0, 0px, 0)'
+                  : 'translate3d(0, 10px, 0)';
+              } else if (isCenter) {
+                // Wedding arch enters first: 14 px upward + 0.985 -> 1 scale over 650 ms
+                entranceDurationMs = 650;
+                entranceDelayMs = 20;
+                labelDelayMs = 450;
+                entranceTransform = hasRevealed
+                  ? 'translate3d(0, 0px, 0) scale(1)'
+                  : 'translate3d(0, 14px, 0) scale(0.985)';
+              } else {
+                // Engagement & Anniversary start ~100 ms later: 12 px inward + 3 deg -> 0 deg flat (finishes < 720 ms)
+                entranceDurationMs = 560;
+                entranceDelayMs = 120;
+                labelDelayMs = 470;
+                const offsetX = panel.sideOffsetSign * 12;
+                const rotZ = panel.sideOffsetSign * 3;
+                entranceTransform = hasRevealed
+                  ? 'translate3d(0, 0px, 0) rotate(0deg)'
+                  : `translate3d(${offsetX}px, 0px, 0) rotate(${rotZ}deg)`;
+              }
+            }
+
+            // Desktop pointer / keyboard focus 3D tilt (max ~2 deg) & inner image follow (max 4 px)
+            let tiltRotateX = 0;
+            let tiltRotateY = 0;
+            let liftY = 0;
+            let imgOffsetX = 0;
+            let imgOffsetY = 0;
+            let imgScale = 1;
+
+            if (!prefersReducedMotion && !isTouchViewport) {
+              if (isHovered) {
+                tiltRotateY = +(pointerState.nx * 2).toFixed(2);
+                tiltRotateX = +(-pointerState.ny * 1.6).toFixed(2);
+                liftY = -4;
+                imgOffsetX = +(pointerState.nx * 4).toFixed(2);
+                imgOffsetY = +(pointerState.ny * 4).toFixed(2);
+                imgScale = 1.022;
+              } else if (isFocused) {
+                tiltRotateX = 1.2;
+                tiltRotateY = panel.sideOffsetSign * -1.1;
+                liftY = -4;
+                imgOffsetX = panel.sideOffsetSign * 2;
+                imgOffsetY = -2;
+                imgScale = 1.022;
+              } else if (isCenter && pointerState.id === null && focusedId === null) {
+                liftY = -2;
+              }
+            }
+
+            const interactiveTiming = prefersReducedMotion
+              ? 'none'
+              : isHovered
+              ? 'transform 140ms ease-out'
+              : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+
+            return (
+              <div
+                key={panel.id}
+                style={{ perspective: '1100px' }}
+                className={
+                  isCenter
+                    ? 'order-1 col-span-2 md:order-2 md:col-span-1'
+                    : panel.id === 'engagement'
+                    ? 'order-2 md:order-1'
+                    : 'order-3 md:order-3'
+                }
+              >
+                <a
+                  href={panel.targetHref}
+                  onClick={(e) => handlePanelClick(e, panel)}
+                  onPointerEnter={(e) => handlePanelPointerEnter(e, panel.id)}
+                  onPointerMove={(e) => handlePanelPointerMove(e, panel.id)}
+                  onPointerLeave={handlePanelPointerLeave}
+                  onFocus={() => setFocusedId(panel.id)}
+                  onBlur={() => setFocusedId((cur) => (cur === panel.id ? null : cur))}
+                  data-occasion-panel={panel.id}
+                  data-occasion-highlighted={isHighlighted ? 'true' : 'false'}
+                  className="group relative block focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-[#0E1B38] rounded-xs"
+                >
+                  {/* Entrance Layer: Fixed-Duration Timeline */}
+                  <div
+                    data-occasion-entrance={panel.id}
+                    style={{
+                      transformStyle: 'preserve-3d',
+                      transitionDelay: `${entranceDelayMs}ms`,
+                      transitionDuration: `${entranceDurationMs}ms`,
+                      transform: entranceTransform,
+                    }}
+                    className={`occasion-reveal-item relative transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      hasRevealed ? 'opacity-100' : 'opacity-0'
+                    }`}
                   >
-                    <span className="inline-flex items-center gap-2.5">
-                      <span
-                        className={`inline-block h-[1.5px] transition-all duration-300 ${isSelected
-                          ? 'w-4 bg-[#9B7233]'
-                          : 'w-0 bg-transparent group-hover:w-2.5 group-hover:bg-[#9B7233]/55'
-                          }`}
+                    {/* Distinct Layer 1: Soft Ground / Contact Shadow Separated Under Window Base */}
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        transform: `translateZ(-14px) scaleX(${isHovered || isFocused ? 1.03 : 1})`,
+                        transitionDuration: prefersReducedMotion ? '0ms' : '280ms',
+                      }}
+                      className={`pointer-events-none absolute -bottom-2.5 inset-x-[7%] h-5 rounded-full blur-[7px] transition-[opacity,transform] ease-out z-[0] ${
+                        isHovered || isFocused
+                          ? 'bg-[#1D1208]/20'
+                          : isCenter
+                          ? 'bg-[#1D1208]/14'
+                          : 'bg-[#1D1208]/10'
+                      }`}
+                    />
+
+                    {/* Distinct Layer 2: Clipped Display Window Frame with <= 2 deg 3D Tilt */}
+                    <div
+                      data-occasion-frame="true"
+                      style={{
+                        transform: `rotateX(${tiltRotateX}deg) rotateY(${tiltRotateY}deg) translate3d(0, ${liftY}px, 0)`,
+                        transition: interactiveTiming,
+                      }}
+                      className={`occasion-window-tilt relative w-full overflow-hidden bg-[#EDE1D1] z-[2] ${
+                        isCenter
+                          ? 'occasion-arch-mask h-[232px] sm:h-[296px] md:h-[316px] lg:h-[404px] rounded-t-[999px] shadow-[0_12px_30px_rgba(30,20,10,0.11)]'
+                          : 'h-[168px] sm:h-[220px] md:h-[234px] lg:h-[302px] shadow-[0_8px_22px_rgba(30,20,10,0.08)]'
+                      }`}
+                    >
+                      {/* Distinct Layer 2a: Inner Parallax Photo (follows cursor max 4 px inside clipped frame) */}
+                      <div
+                        data-occasion-parallax={panel.id}
+                        style={{
+                          transform: `translate3d(${imgOffsetX}px, ${imgOffsetY}px, 0) scale(${imgScale})`,
+                          transition: interactiveTiming,
+                        }}
+                        className="occasion-window-parallax w-full h-full"
+                      >
+                        <img
+                          src={panel.sceneSrc}
+                          alt={panel.sceneAlt}
+                          loading="eager"
+                          decoding="sync"
+                          style={buildCropStyle(panel.crop)}
+                          className="occasion-photo-crop w-full h-full object-cover block pointer-events-none select-none"
+                        />
+                      </div>
+
+                      {/* Recessed Window Edge Inner Shadow Separating Frame from Photograph */}
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          boxShadow: 'inset 0 2px 10px rgba(24,14,6,0.12)',
+                        }}
+                        className={`pointer-events-none absolute inset-0 z-[3] ${
+                          isCenter ? 'rounded-t-[999px]' : ''
+                        }`}
+                      />
+
+                      {/* Warm Directional Highlight on Active / Focused / Default Wedding Panel */}
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          background: `radial-gradient(ellipse 74% 66% at ${
+                            isHovered ? 50 + pointerState.nx * 24 : 26
+                          }% ${
+                            isHovered ? 45 + pointerState.ny * 20 : 24
+                          }%, rgba(255,250,242,0.34) 0%, rgba(255,248,236,0.09) 54%, transparent 82%)`,
+                          transitionDuration: prefersReducedMotion ? '0ms' : '260ms',
+                        }}
+                        className={`pointer-events-none absolute inset-0 z-[4] transition-opacity ease-out ${
+                          isHovered || isFocused
+                            ? 'opacity-100'
+                            : isCenter && pointerState.id === null && focusedId === null
+                            ? 'opacity-45'
+                            : 'opacity-0'
+                        }`}
+                      />
+
+                      {/* Single Champagne Light Sweep Across Wedding Arch as It Settles (700 ms fade out) */}
+                      {isCenter && hasRevealed && !prefersReducedMotion && (
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            animationDelay: '260ms',
+                            background:
+                              'linear-gradient(110deg, transparent 22%, rgba(255,251,244,0.46) 48%, rgba(255,248,236,0.14) 58%, transparent 76%)',
+                          }}
+                          className="occasion-wedding-sweep pointer-events-none absolute inset-y-0 -inset-x-1/2 z-[5]"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Labels & Arrows Settling Cleanly Beneath the Panels */}
+                  <div
+                    data-occasion-label-row={panel.id}
+                      style={{
+                        transitionDelay: `${labelDelayMs}ms`,
+                        transitionDuration: prefersReducedMotion ? '0ms' : '280ms',
+                        transform:
+                          hasRevealed || prefersReducedMotion
+                            ? 'translate3d(0, 0px, 0)'
+                            : 'translate3d(0, 6px, 0)',
+                      }}
+                    className={`occasion-label-reveal pt-3 sm:pt-3.5 flex flex-col items-center transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      hasRevealed ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-serif font-normal text-[18px] sm:text-[21px] lg:text-[24px] leading-none tracking-[-0.01em] text-[#0E1B38]">
+                      <span>{panel.label}</span>
+                      <ArrowUpRight
+                        style={{
+                          transform:
+                            !prefersReducedMotion && (isHovered || isFocused)
+                              ? 'translate3d(3px, -3px, 0)'
+                              : 'translate3d(0, 0, 0)',
+                          transitionDuration: prefersReducedMotion ? '0ms' : '260ms',
+                        }}
+                        className="occasion-arrow-slide w-4 h-4 text-[#0E1B38]/85 transition-transform ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        strokeWidth={1.6}
                         aria-hidden="true"
                       />
-                      <span>{item.label}</span>
                     </span>
-                    <ArrowRight
-                      className={`w-4 h-4 md:w-3.5 md:h-3.5 lg:w-4 lg:h-4 transition-transform duration-200 ${isSelected
-                        ? 'text-[#9B7233] translate-x-1'
-                        : 'text-[#101B3B]/65 group-hover:text-[#7D5B2B] group-hover:translate-x-1'
-                        }`}
+
+                    <span
                       aria-hidden="true"
+                      data-occasion-underline={panel.id}
+                      style={{
+                        transitionDuration: prefersReducedMotion ? '0ms' : '260ms',
+                      }}
+                      className={`mt-2 h-[1.5px] w-11 sm:w-13 bg-[#0E1B38] transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isHighlighted
+                          ? 'opacity-100 scale-x-100'
+                          : 'opacity-0 scale-x-50'
+                      }`}
                     />
-                  </button>
-                );
-              })}
-            </nav>
-
-            <button
-              type="button"
-              onClick={handleExploreOccasion}
-              className="mt-4 md:mt-2 lg:mt-4 inline-flex items-center gap-2 text-[12.5px] lg:text-[13px] font-sans-clean font-medium tracking-wide text-[#101B3B] underline underline-offset-4 decoration-[#B8925A] hover:text-[#7D5B2B] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191B49]"
-            >
-              <span>{currentOccasion.ctaLabel}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        {/* Scene Stage: Clipped backdrop wrapper + unclipped desktop earring bleed-out */}
-        <div className="relative w-full md:h-full overflow-hidden md:overflow-visible">
-          {/* On mobile, focus framing across platform & 4 jewellery pieces without horizontal overflow */}
-          <div className="relative w-[134%] -ml-[27%] sm:w-[118%] sm:-ml-[13%] md:w-full md:ml-0 aspect-[1902/827]">
-            {/* Clipped backdrop container (preserves sandstone arch, flowers & platform edge) */}
-            <div className="absolute inset-0 z-[1] overflow-hidden pointer-events-none select-none">
-              <img
-                src={occasionBackdropImg}
-                alt="Sunlit sandstone arch and platform with pink lilies"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover object-center block"
-              />
-              {/* Mobile top seamless blend into stacked copy block */}
-              <div
-                className="md:hidden absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-[#F2CFAF]/75 to-transparent"
-                aria-hidden="true"
-              />
-            </div>
-
-            {/* Layered Jewellery Display firmly grounded on the sandstone shelf with contact occlusion & directional shadow */}
-            <div className={`absolute inset-0 z-[10] pointer-events-none select-none ${revealClass}`}>
-              {/* Solitaire Ring: flush-grounded onto the horizontal sandstone shelf with zero air-gap shadow */}
-              <div className="absolute left-[59%] top-[56%] w-[11.5%] aspect-[2/1] z-[14]">
-                {/* Interior arch shadow & tight contact crease hugging the metal band inside its actual footprint */}
-                <div
-                  className="absolute left-[20%] right-[20%] top-[38%] bottom-[22%] rounded-full bg-[#241003]/38 blur-[3px]"
-                  aria-hidden="true"
-                />
-                <div
-                  className="absolute left-[18%] right-[14%] bottom-[20.5%] h-[9%] rounded-full bg-[#1C0B02]/52 blur-[1.5px]"
-                  aria-hidden="true"
-                />
-                {/* Soft afternoon sunlight cast rightwards from band thickness */}
-                <div
-                  className="absolute left-[30%] right-[9%] top-[44%] bottom-[20%] rounded-full bg-[#381B07]/26 blur-[5px]"
-                  aria-hidden="true"
-                />
-                <img
-                  src={solitaireRingImg}
-                  alt="Diamond solitaire engagement ring resting on sandstone"
-                  loading="lazy"
-                  decoding="async"
-                  className="relative w-full h-full object-contain drop-shadow-[1px_1.5px_1.5px_rgba(38,16,4,0.45)]"
-                />
+                  </div>
+                </a>
               </div>
-
-              {/* Diamond Necklace: both collar ends resting firmly on the flat stone top, front pendant draped over the lip */}
-              <div className="absolute left-[28%] top-[51%] w-[29.5%] aspect-[2/1] z-[13]">
-                <div
-                  className="absolute left-[9%] right-[11%] top-[24%] bottom-[26%] rounded-full bg-[#241003]/28 blur-[3px]"
-                  aria-hidden="true"
-                />
-                <div
-                  className="absolute left-[13%] right-[6%] top-[34%] bottom-[8%] rounded-full bg-[#381B07]/26 blur-[9px] translate-x-[5%] translate-y-[10%]"
-                  aria-hidden="true"
-                />
-                <img
-                  src={diamondNecklaceImg}
-                  alt="Floral marquise and pear diamond necklace draped on sandstone"
-                  loading="lazy"
-                  decoding="async"
-                  className="relative w-full h-full object-contain drop-shadow-[6px_9px_6px_rgba(48,24,6,0.38)]"
-                />
-              </div>
-
-              {/* Tennis Bracelet: seated firmly forward on the sunlit sandstone tabletop */}
-              <div className="absolute left-[70.5%] top-[54.5%] w-[19%] aspect-[3/1] z-[13]">
-                <div
-                  className="absolute left-[7%] right-[7%] bottom-[13%] h-[16%] rounded-full bg-[#241003]/52 blur-[2.5px]"
-                  aria-hidden="true"
-                />
-                <div
-                  className="absolute left-[12%] right-[4%] bottom-[4%] h-[24%] rounded-full bg-[#381B07]/32 blur-[6px] translate-x-[5%] translate-y-[18%]"
-                  aria-hidden="true"
-                />
-                <img
-                  src={tennisBraceletImg}
-                  alt="Classic diamond tennis bracelet resting on sandstone"
-                  loading="lazy"
-                  decoding="async"
-                  className="relative w-full h-full object-contain drop-shadow-[5px_7px_5px_rgba(45,22,5,0.40)]"
-                />
-              </div>
-
-              {/* Drop Earring: anchored slightly lower on the front sandstone wall with gentle vertical & pendulum sway */}
-              <div className="absolute z-[15] left-[88.5%] top-[48%] md:top-[58%] lg:top-[61.5%] w-[7.3%] md:w-[7.2%] lg:w-[7.6%] aspect-[1/3]">
-                <div className="shop-earring-sway w-full h-full">
-                  <img
-                    src={dropEarringImg}
-                    alt="Pear halo diamond drop earring"
-                    loading="lazy"
-                    decoding="async"
-                    className="relative w-full h-full object-contain drop-shadow-[4px_6px_4px_rgba(44,22,6,0.34)]"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
     </section>

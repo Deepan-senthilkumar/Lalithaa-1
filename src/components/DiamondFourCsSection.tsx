@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
-import crownMacroImg from '../../Lalithaa-Solitaire-Scroll-Kit/crown.png';
-import tweezersDiamondImg from '../../Section-4/image copy 2.png';
-import ringCloseUpImg from '../../section-3/image copy 2.png';
+const crownMacroImg = '/images/craftsmanship/solitaire-crown.png';
+const tweezersDiamondImg = '/images/craftsmanship/pendant-setting.png';
+const ringCloseUpImg = '/images/categories/solitaire-ring-studio.png';
 
 export type FourCKey = 'cut' | 'colour' | 'clarity' | 'carat';
 
@@ -137,13 +137,13 @@ export function DiamondFourCsSection() {
 
             <h2
               id="four-cs-heading"
-              className="font-serif font-normal text-[36px] sm:text-[44px] lg:text-[50px] leading-[1.03] tracking-[-0.015em] text-[#0E1B38]"
+              className="font-serif font-normal text-[34px] sm:text-[42px] lg:text-[46px] leading-[1.05] tracking-[-0.015em] text-[#0E1B38]"
             >
-              The 4Cs of a Diamond
+              Understand the four Cs
             </h2>
 
-            <p className="mt-3 font-sans-clean text-[14.5px] sm:text-[15px] leading-[1.6] text-[#28334A]/85 max-w-[44ch]">
-              Four quiet benchmarks determine how a natural diamond catches daylight and holds its value across generations.
+            <p className="mt-2.5 font-sans-clean text-[14.5px] sm:text-[15px] leading-[1.58] text-[#28334A]/85 max-w-[44ch]">
+              Learn how cut, clarity, colour and carat work together when choosing a natural diamond.
             </p>
 
             {/* Cut / Colour / Clarity / Carat Tabs */}

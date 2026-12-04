@@ -15,15 +15,22 @@ import {
   X,
 } from 'lucide-react';
 import type { UtilityDialogType } from './HeaderUtilityModals';
-import featuredSandstoneBg from '../../Section-2/5.png';
-import featuredDiamondNecklace from '../../Section-2/2.png';
+import type { DiamondCategoryTab } from '../data/diamondCatalog';
+
+const featuredSandstoneBg = '/images/occasions/backdrop.png';
+const featuredDiamondNecklace = '/images/occasions/diamond-necklace.png';
 
 type DropdownCategoryKey = 'diamonds' | 'gold' | 'bridal' | 'collections';
 type NavCategoryKey = DropdownCategoryKey | 'occasion' | 'showroom';
 
 interface MegaMenuColumn {
   heading: string;
-  links: { label: string; targetId?: string; action?: 'earring3d' | 'stores' | 'enquire' }[];
+  links: {
+    label: string;
+    targetId?: string;
+    category?: DiamondCategoryTab;
+    action?: 'earring3d' | 'stores' | 'enquire' | 'showroom';
+  }[];
 }
 
 interface MegaMenuConfig {
@@ -41,39 +48,40 @@ const MEGA_MENUS: Record<DropdownCategoryKey, MegaMenuConfig> = {
     label: 'Diamonds',
     columns: [
       {
-        heading: 'Shop by Type',
+        heading: 'Shop by Category',
         links: [
-          { label: 'Rings', targetId: 'shop-diamonds' },
-          { label: 'Earrings', action: 'earring3d' },
-          { label: 'Necklaces', targetId: 'shop-diamonds' },
-          { label: 'Bracelets', targetId: 'shop-diamonds' },
-          { label: 'Pendants', targetId: 'craftsmanship' },
+          { label: 'Rings', category: 'rings' },
+          { label: 'Earrings', category: 'earrings' },
+          { label: 'Necklaces', category: 'necklaces' },
+          { label: 'Bracelets', category: 'bracelets' },
+          { label: 'All Diamond Pieces', category: 'all' },
         ],
       },
       {
         heading: 'Shop by Occasion',
         links: [
           { label: 'Wedding', targetId: 'shop-by-occasion' },
-          { label: 'Groom', targetId: 'shop-by-occasion' },
           { label: 'Engagement', targetId: 'shop-by-occasion' },
-          { label: 'Everyday Wear', targetId: 'hero' },
-          { label: 'Gifting', targetId: 'shop-by-occasion' },
+          { label: 'Anniversary', targetId: 'shop-by-occasion' },
+          { label: 'Gift Presentation', targetId: 'hero' },
         ],
       },
       {
         heading: 'Explore',
         links: [
           { label: 'New Arrivals', targetId: 'hero' },
-          { label: 'Bestsellers', targetId: 'shop-diamonds' },
-          { label: 'Solitaire Collection', targetId: 'shop-diamonds' },
-          { label: 'Virtual Try-On', action: 'earring3d' },
-          { label: '360° Showroom', action: 'stores' },
+          { label: 'Diamond Shapes', targetId: 'stone-shape' },
+          { label: 'Shop by Category', targetId: 'shop-diamonds' },
+          { label: 'Shop by Occasion', targetId: 'shop-by-occasion' },
+          { label: 'Craftsmanship', targetId: 'craftsmanship' },
+          { label: 'Find a Showroom', action: 'stores' },
+          { label: 'Take a Virtual Tour', action: 'showroom' },
         ],
       },
     ],
-    featuredTitle: 'Diamonds in Motion',
-    featuredActionLabel: 'Explore Collection',
-    featuredTargetId: 'hero',
+    featuredTitle: 'Diamonds in Fine Settings',
+    featuredActionLabel: 'Explore Diamond Jewellery',
+    featuredTargetId: 'shop-diamonds',
   },
   gold: {
     key: 'gold',
@@ -140,8 +148,8 @@ const MEGA_MENUS: Record<DropdownCategoryKey, MegaMenuConfig> = {
         ],
       },
     ],
-    featuredTitle: 'Bridal Moments',
-    featuredActionLabel: 'Explore Bridal',
+    featuredTitle: 'Bridal & Wedding Suites',
+    featuredActionLabel: 'Explore Occasions',
     featuredTargetId: 'shop-by-occasion',
   },
   collections: {
@@ -151,28 +159,30 @@ const MEGA_MENUS: Record<DropdownCategoryKey, MegaMenuConfig> = {
       {
         heading: 'Signature Curations',
         links: [
-          { label: 'Diamonds in Motion', targetId: 'hero' },
-          { label: 'Craftsmanship Journey', targetId: 'craftsmanship' },
+          { label: 'Diamonds Overview', targetId: 'hero' },
+          { label: 'Diamond Shapes', targetId: 'stone-shape' },
+          { label: 'Shop by Category', targetId: 'shop-diamonds' },
           { label: 'Shop by Occasion', targetId: 'shop-by-occasion' },
+          { label: 'From Design to Final Polish', targetId: 'craftsmanship' },
         ],
       },
       {
         heading: 'Featured Designs',
         links: [
-          { label: 'Floral Drop Earring 3D', action: 'earring3d' },
-          { label: 'Five-Petal Diamond Pendant', targetId: 'craftsmanship' },
-          { label: 'Pear Halo Necklace', targetId: 'shop-by-occasion' },
+          { label: 'Diamond Earring 3D', action: 'earring3d' },
+          { label: 'Diamond Shapes', targetId: 'stone-shape' },
+          { label: 'Diamond Necklaces', targetId: 'shop-diamonds' },
         ],
       },
       {
         heading: 'Atelier',
         links: [
-          { label: 'GIA / IGI Certified', action: 'enquire' },
+          { label: 'Enquire on WhatsApp', action: 'enquire' },
           { label: 'Find a Showroom', action: 'stores' },
         ],
       },
     ],
-    featuredTitle: 'Craftsmanship Journey',
+    featuredTitle: 'From Design to Final Polish',
     featuredActionLabel: 'Explore Craftsmanship',
     featuredTargetId: 'craftsmanship',
   },
@@ -192,8 +202,11 @@ interface NavbarProps {
   onOpenUtility: (dialog: UtilityDialogType, query?: string) => void;
   onOpenEarring3D?: () => void;
   onOpenVirtualShowroom?: () => void;
+  onOpenCollection?: (category?: DiamondCategoryTab) => void;
+  onNavigateSection?: (sectionId: string) => void;
   wishlistCount?: number;
   bagCount?: number;
+  currentRouteView?: 'home' | 'collection' | 'product' | 'virtual-showroom';
 }
 
 export function Navbar({
@@ -201,8 +214,11 @@ export function Navbar({
   onOpenUtility,
   onOpenEarring3D,
   onOpenVirtualShowroom,
+  onOpenCollection,
+  onNavigateSection,
   wishlistCount = 0,
   bagCount = 0,
+  currentRouteView = 'home',
 }: NavbarProps) {
   const [openMenu, setOpenMenu] = useState<DropdownCategoryKey | null>(null);
   const [activeCategory, setActiveCategory] = useState<NavCategoryKey>('diamonds');
@@ -212,6 +228,7 @@ export function Navbar({
 
   const headerRef = useRef<HTMLElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const openedViaHoverAtRef = useRef<number>(0);
   const triggerRefs = useRef<Partial<Record<DropdownCategoryKey, HTMLButtonElement | null>>>({});
 
   const clearHoverTimer = () => {
@@ -237,6 +254,27 @@ export function Navbar({
   };
 
   useEffect(() => {
+    const headerEl = headerRef.current;
+    if (!headerEl) return;
+
+    const updateHeaderHeight = () => {
+      const h = Math.round(headerEl.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty('--header-height', `${h}px`);
+      }
+    };
+
+    updateHeaderHeight();
+    const ro = new ResizeObserver(updateHeaderHeight);
+    ro.observe(headerEl);
+    window.addEventListener('resize', updateHeaderHeight);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateHeaderHeight);
+    };
+  }, []);
+
+  useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         setOpenMenu(null);
@@ -260,19 +298,40 @@ export function Navbar({
   const navigateToSection = (sectionId: string) => {
     setOpenMenu(null);
     setMobileDrawerOpen(false);
+    if (sectionId === 'hero') {
+      window.dispatchEvent(new CustomEvent('lalithaa:hero-reset'));
+    }
+    if (onNavigateSection) {
+      onNavigateSection(sectionId);
+      return;
+    }
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (sectionId === 'hero') {
+      window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+      return;
+    }
     const el = document.getElementById(sectionId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      const headerH = headerRef.current
+        ? Math.round(headerRef.current.getBoundingClientRect().height)
+        : 135;
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - (headerH + 16));
+      window.scrollTo({ top, behavior: prefersReduced ? 'auto' : 'smooth' });
     }
   };
 
   const handleMenuLinkAction = (link: {
     targetId?: string;
-    action?: 'earring3d' | 'stores' | 'enquire';
+    category?: DiamondCategoryTab;
+    action?: 'earring3d' | 'stores' | 'enquire' | 'showroom';
   }) => {
     setOpenMenu(null);
     setMobileDrawerOpen(false);
-    if (link.action === 'earring3d') {
+    if (link.category && onOpenCollection) {
+      onOpenCollection(link.category);
+    } else if (link.action === 'showroom') {
+      onOpenVirtualShowroom?.();
+    } else if (link.action === 'earring3d') {
       onOpenEarring3D?.();
     } else if (link.action === 'stores') {
       onOpenUtility('stores');
@@ -290,22 +349,29 @@ export function Navbar({
   };
 
   const currentMega = openMenu ? MEGA_MENUS[openMenu] : null;
-  const activeUnderlineKey = openMenu ?? activeCategory;
+  const activeUnderlineKey =
+    openMenu ??
+    (currentRouteView === 'virtual-showroom'
+      ? 'showroom'
+      : currentRouteView === 'collection' || currentRouteView === 'product'
+        ? 'diamonds'
+        : activeCategory);
 
   return (
-    <header ref={headerRef} className="relative z-50 w-full select-none bg-[#FAF6EE] text-[#141A3D]">
+    <>
+    <header ref={headerRef} className="sticky top-0 z-50 w-full select-none bg-[#FAF6EE] text-[#141A3D] shadow-[0_2px_12px_rgba(12,24,56,0.06)]">
       {/* Row 1: Full-width Navy Utility Strip */}
       <div className="w-full bg-[#0C1838] text-[#F7EFE1] border-b border-white/10">
-        <div className="max-w-[1920px] mx-auto px-4 sm:px-8 lg:px-[6%] h-9 flex items-center justify-between text-[11px] sm:text-[12px] font-sans-clean tracking-wide">
+        <div className="max-w-[1920px] mx-auto px-3 sm:px-8 lg:px-[4%] xl:px-[6%] h-8 flex items-center justify-between text-[11px] sm:text-[12px] font-sans-clean tracking-wide whitespace-nowrap">
           {/* Left: Gold Rate | Diamond Rate */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button
               type="button"
               onClick={() => onOpenUtility('rates')}
-              className="inline-flex items-center gap-1.5 text-[#F7EFE1]/90 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2D7A5] rounded-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[#F7EFE1]/90 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2D7A5] rounded-xs transition-colors cursor-pointer"
             >
-              <Coins className="w-3.5 h-3.5 text-[#D8B67A]" strokeWidth={1.6} aria-hidden="true" />
-              <span>Gold Rate</span>
+              <Coins className="w-3.5 h-3.5 text-[#D8B67A] shrink-0" strokeWidth={1.6} aria-hidden="true" />
+              <span>Gold<span className="hidden sm:inline"> Rate</span></span>
             </button>
             <span className="text-white/25" aria-hidden="true">
               |
@@ -313,23 +379,23 @@ export function Navbar({
             <button
               type="button"
               onClick={() => onOpenUtility('rates')}
-              className="inline-flex items-center gap-1.5 text-[#F7EFE1]/90 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2D7A5] rounded-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[#F7EFE1]/90 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2D7A5] rounded-xs transition-colors cursor-pointer"
             >
-              <Gem className="w-3.5 h-3.5 text-[#D8B67A]" strokeWidth={1.6} aria-hidden="true" />
-              <span>Diamond Rate</span>
+              <Gem className="w-3.5 h-3.5 text-[#D8B67A] shrink-0" strokeWidth={1.6} aria-hidden="true" />
+              <span>Diamond<span className="hidden sm:inline"> Rate</span></span>
             </button>
           </div>
 
           {/* Right: Find a Store | WhatsApp Enquiry */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button
               type="button"
               onClick={() => onOpenUtility('stores')}
-              className="inline-flex items-center gap-1.5 text-[#F7EFE1]/90 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2D7A5] rounded-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[#F7EFE1]/90 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2D7A5] rounded-xs transition-colors cursor-pointer"
             >
-              <MapPin className="w-3.5 h-3.5 text-[#D8B67A]" strokeWidth={1.6} aria-hidden="true" />
-              <span className="hidden sm:inline">Find a Store</span>
-              <span className="sm:hidden">Stores</span>
+              <MapPin className="w-3.5 h-3.5 text-[#D8B67A] shrink-0" strokeWidth={1.6} aria-hidden="true" />
+              <span className="hidden sm:inline">Find a Showroom</span>
+              <span className="sm:hidden">Showrooms</span>
             </button>
             <span className="text-white/25" aria-hidden="true">
               |
@@ -338,9 +404,9 @@ export function Navbar({
               href="https://wa.me/914428141177"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-[#F7EFE1]/90 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2D7A5] rounded-xs transition-colors"
+              className="inline-flex items-center gap-1 text-[#F7EFE1]/90 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2D7A5] rounded-xs transition-colors"
             >
-              <MessageCircle className="w-3.5 h-3.5 text-[#D8B67A]" strokeWidth={1.6} aria-hidden="true" />
+              <MessageCircle className="w-3.5 h-3.5 text-[#D8B67A] shrink-0" strokeWidth={1.6} aria-hidden="true" />
               <span className="hidden sm:inline">WhatsApp Enquiry</span>
               <span className="sm:hidden">WhatsApp</span>
             </a>
@@ -350,7 +416,7 @@ export function Navbar({
 
       {/* Row 2: Ivory Main Header */}
       <div className="w-full bg-[#FAF6EE] border-b border-[#EAE0D1]">
-        <div className="max-w-[1920px] mx-auto px-4 sm:px-8 lg:px-[6%] h-16 lg:h-[72px] flex items-center justify-between gap-4 lg:gap-8">
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-8 lg:px-[6%] h-14 lg:h-[60px] flex items-center justify-between gap-4 lg:gap-8">
           {/* Mobile Menu Trigger + Logo */}
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -364,7 +430,7 @@ export function Navbar({
             </button>
 
             <a
-              href="#hero"
+              href="/"
               onClick={(e) => {
                 e.preventDefault();
                 setActiveCategory('diamonds');
@@ -375,7 +441,7 @@ export function Navbar({
               <img
                 src="/lalithaa_logo.svg"
                 alt="Lalithaa Jewellery"
-                className="h-10 sm:h-11 lg:h-[52px] w-auto object-contain"
+                className="h-9 sm:h-10 lg:h-[44px] w-auto object-contain"
               />
             </a>
           </div>
@@ -383,7 +449,7 @@ export function Navbar({
           {/* Centre: Wide Search Field (Desktop) */}
           <form
             onSubmit={handleSearchSubmit}
-            className="hidden lg:flex flex-1 max-w-[540px] mx-auto items-center bg-white border border-[#D8CEBE] focus-within:border-[#141A3D] rounded-[8px] px-3.5 h-10 transition-colors shadow-[0_1px_2px_rgba(20,26,61,0.04)]"
+            className="hidden lg:flex flex-1 max-w-[540px] mx-auto items-center bg-white border border-[#D8CEBE] focus-within:border-[#141A3D] rounded-[8px] px-3.5 h-9 transition-colors shadow-[0_1px_2px_rgba(20,26,61,0.04)]"
             role="search"
           >
             <Search className="w-4 h-4 text-[#141A3D]/65 shrink-0 mr-2.5" strokeWidth={1.7} aria-hidden="true" />
@@ -493,7 +559,7 @@ export function Navbar({
       >
         <nav
           aria-label="Primary categories"
-          className="max-w-[1920px] mx-auto px-6 sm:px-10 lg:px-[6%] h-11 flex items-center justify-between"
+          className="max-w-[1920px] mx-auto px-4 lg:px-[4%] xl:px-[6%] h-10 flex items-center justify-between"
         >
           <div className="w-full flex items-center justify-between divide-x divide-[#E3D9CB]">
             {CATEGORY_ITEMS.map((item) => {
@@ -506,9 +572,12 @@ export function Navbar({
                 return (
                   <div
                     key={item.key}
-                    className="flex-1 flex justify-center px-2"
+                    className="flex-1 flex justify-center px-1.5 xl:px-2"
                     onMouseEnter={() => {
                       clearHoverTimer();
+                      if (openMenu !== dropdownKey) {
+                        openedViaHoverAtRef.current = performance.now();
+                      }
                       setOpenMenu(dropdownKey);
                       setActiveCategory(dropdownKey);
                     }}
@@ -523,9 +592,12 @@ export function Navbar({
                       aria-controls="mega-menu-panel"
                       onClick={() => {
                         setActiveCategory(dropdownKey);
-                        setOpenMenu((prev) => (prev === dropdownKey ? null : dropdownKey));
+                        const justHoveredOpen = performance.now() - openedViaHoverAtRef.current < 350;
+                        setOpenMenu((prev) =>
+                          prev === dropdownKey && !justHoveredOpen ? null : dropdownKey
+                        );
                       }}
-                      className={`relative h-11 inline-flex items-center gap-1.5 px-2 text-[13.5px] font-sans-clean tracking-wide transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191B49] rounded-xs ${
+                      className={`relative h-10 inline-flex items-center gap-1.5 px-1.5 xl:px-2 text-[12.5px] xl:text-[13.5px] whitespace-nowrap font-sans-clean tracking-wide transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191B49] rounded-xs ${
                         isUnderlineActive
                           ? 'text-[#141A3D] font-semibold'
                           : 'text-[#141A3D]/85 hover:text-[#141A3D] font-normal'
@@ -550,28 +622,28 @@ export function Navbar({
               }
 
               return (
-                <div
-                  key={item.key}
-                  className="flex-1 flex justify-center px-2"
-                  onMouseEnter={() => {
-                    clearHoverTimer();
-                    setOpenMenu(null);
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveCategory(item.key);
+                  <div
+                    key={item.key}
+                    className="flex-1 flex justify-center px-1.5 xl:px-2"
+                    onMouseEnter={() => {
+                      clearHoverTimer();
                       setOpenMenu(null);
-                      if (item.targetId) {
-                        navigateToSection(item.targetId);
-                      } else if (item.key === 'showroom' && onOpenVirtualShowroom) {
-                        onOpenVirtualShowroom();
-                      } else {
-                        onOpenUtility('stores');
-                      }
                     }}
-                    className={`relative h-11 inline-flex items-center px-2 text-[13.5px] font-sans-clean tracking-wide transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191B49] rounded-xs ${
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveCategory(item.key);
+                        setOpenMenu(null);
+                        if (item.targetId) {
+                          navigateToSection(item.targetId);
+                        } else if (item.key === 'showroom' && onOpenVirtualShowroom) {
+                          onOpenVirtualShowroom();
+                        } else {
+                          onOpenUtility('stores');
+                        }
+                      }}
+                      className={`relative h-10 inline-flex items-center px-1.5 xl:px-2 text-[12.5px] xl:text-[13.5px] whitespace-nowrap font-sans-clean tracking-wide transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191B49] rounded-xs ${
                       isUnderlineActive
                         ? 'text-[#141A3D] font-semibold'
                         : 'text-[#141A3D]/85 hover:text-[#141A3D] font-normal'
@@ -599,7 +671,7 @@ export function Navbar({
             aria-label={`${currentMega.label} submenu`}
             onMouseEnter={clearHoverTimer}
             onMouseLeave={scheduleClose}
-            className="absolute top-full left-0 right-0 z-50 bg-[#FDFBF7] border-t border-[#E6DDD0] shadow-[0_24px_48px_rgba(7,13,30,0.18)]"
+            className="absolute top-full left-0 right-0 z-50 bg-[#FDFBF7] border-t border-[#E6DDD0] shadow-[0_24px_48px_rgba(7,13,30,0.18)] max-h-[calc(100svh-var(--header-height,132px))] overflow-y-auto"
           >
             <div className="max-w-[1920px] mx-auto px-6 sm:px-10 lg:px-[6%] py-7 lg:py-8">
               <div className="grid grid-cols-[1fr_1fr_1fr_1.65fr] divide-x divide-[#E3D9CB]">
@@ -670,9 +742,10 @@ export function Navbar({
       </div>
 
       {/* Mobile Menu Drawer with Expandable Category Groups */}
+      </header>
       {mobileDrawerOpen && (
         <div
-          className="fixed inset-0 z-[65] lg:hidden flex"
+          className="fixed inset-0 z-[80] lg:hidden flex"
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation"
@@ -839,12 +912,12 @@ export function Navbar({
                 className="flex items-center gap-2 p-2.5 rounded-lg bg-white border border-[#E3D9CB] cursor-pointer"
               >
                 <MapPin className="w-3.5 h-3.5 text-[#8B6D43]" />
-                <span>Find a Store</span>
+                <span>Find a Showroom</span>
               </button>
             </div>
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

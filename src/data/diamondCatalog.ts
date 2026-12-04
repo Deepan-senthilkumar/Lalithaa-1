@@ -1,17 +1,25 @@
-import ringStudioImg from '../../section-3/image copy 2.png';
-import ringCutoutImg from '../../Section-2/1.png';
-import haloRingsHeroImg from '../assets/lalithaa-hero-engagement-rings.jpg';
-import eleganceBandImg from '../assets/lalithaa-elegance-ring-bg.jpg';
-import earringsStudioImg from '../../section-3/image copy.png';
-import earringsEditorialImg from '../assets/shop-diamonds-editorial-closeup.png';
-import earringsCutoutImg from '../../Section-2/3.png';
-import necklaceStudioImg from '../../section-3/image.png';
-import necklaceCutoutImg from '../../Section-2/2.png';
-import pendantFinishedImg from '../../Section-4/image.png';
-import pendantSettingImg from '../../Section-4/image copy 2.png';
-import pendantShapingImg from '../../Section-4/image copy.png';
-import pendantSketchImg from '../../Section-4/image copy 3.png';
-import tennisBraceletImg from '../../Section-2/4.png';
+const ringStudioImg = '/images/categories/solitaire-ring-studio.png';
+const ringCutoutImg = '/images/occasions/solitaire-ring.png';
+const solitaireCrownImg = '/images/craftsmanship/solitaire-crown.png';
+const solitaireSettingImg = '/images/craftsmanship/solitaire-setting.png';
+const solitaireBandImg = '/images/craftsmanship/solitaire-band.png';
+const pearEngagementImg = '/images/occasions/occasion-engagement.webp';
+const platinumBandImg = '/images/occasions/occasion-groom.webp';
+const pearHaloFinaleImg = '/images/hero-stage-finale.webp';
+const pearHaloLiftImg = '/images/hero-stage-pear.webp';
+const haloRingsHeroImg = '/images/halo-engagement-rings.jpg';
+const eleganceBandImg = '/images/sections/elegance-ring-bg.jpg';
+const earringsStudioImg = '/images/categories/floral-earrings-studio.png';
+const earringsEditorialImg = '/images/categories/editorial-closeup.png';
+const earringsCutoutImg = '/images/occasions/drop-earring.png';
+const necklaceStudioImg = '/images/categories/heritage-necklace-studio.png';
+const weddingNecklaceImg = '/images/occasions/occasion-wedding.webp';
+const necklaceCutoutImg = '/images/occasions/diamond-necklace.png';
+const pendantFinishedImg = '/images/craftsmanship/pendant-finished.png';
+const pendantSettingImg = '/images/craftsmanship/pendant-setting.png';
+const pendantShapingImg = '/images/craftsmanship/pendant-shaping.png';
+const pendantSketchImg = '/images/craftsmanship/pendant-sketch.png';
+const tennisBraceletImg = '/images/occasions/tennis-bracelet.png';
 
 export type HeroProductKey = 'earring' | 'necklace';
 export type DiamondCategoryTab = 'all' | 'rings' | 'earrings' | 'necklaces' | 'bracelets';
@@ -92,12 +100,83 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
         alt: 'Front closeup of round brilliant diamond solitaire ring with pavé shoulders',
         surface: 'cutout',
       },
+      {
+        id: 'solitaire-crown',
+        label: 'Crown Study',
+        src: solitaireCrownImg,
+        alt: 'Close-up of round brilliant diamond crown and hand-finished prong tips',
+        surface: 'cutout',
+      },
+      {
+        id: 'solitaire-setting',
+        label: 'Open Gallery',
+        src: solitaireSettingImg,
+        alt: 'Side elevation showing six-prong open light-return basket architecture',
+        surface: 'cutout',
+      },
+      {
+        id: 'solitaire-band',
+        label: 'Pavé Shank',
+        src: solitaireBandImg,
+        alt: 'Detail of micro-pavé shoulders along the ring band',
+        surface: 'cutout',
+      },
     ],
     specRows: [
       { label: 'Centre Stone Cut', value: 'Round Brilliant (Natural VVS–EF)' },
       { label: 'Gallery Architecture', value: 'Elevated Open Prong Basket + Pavé Shank' },
       { label: 'Metal Purity', value: '950 Platinum or BIS 750 18K Gold' },
       { label: 'Certification', value: 'IGI Stone Dossier + Lalithaa V.A. Transparency' },
+    ],
+  },
+  {
+    id: 'pear-halo-engagement-ring',
+    slug: 'pear-halo-engagement-ring',
+    title: 'Pear Halo Engagement Ring',
+    editorialTitleLines: ['Pear Halo', 'Engagement Ring'],
+    category: 'rings',
+    categoryDisplay: 'Rings · Flagship Engagement',
+    description: 'Signature pear-cut diamond framed by a sculpted micro-pavé halo.',
+    longDescription:
+      'Set in cool 950 platinum with a tapered teardrop solitaire at its heart, encircled by scalloped halo melee stones and dual pavé shoulders designed for luminous fire from every viewing angle.',
+    specs: 'Pear-cut natural solitaire with scalloped diamond halo and pavé shoulder band.',
+    image: pearEngagementImg,
+    sectionId: 'shop-diamonds',
+    modelUrl: '/models/silver-pear-halo-ring.glb',
+    metalOptions: ['950 Platinum', '18K White Gold', '18K Yellow Gold'],
+    sizeLabel: 'Indian Ring Size',
+    sizeOptions: ['Size 10', 'Size 12', 'Size 14', 'Size 16', 'Custom Concierge Sizing'],
+    certification: 'IGI Certified · Natural VVS–EF · BIS Hallmarked',
+    craftHighlight:
+      'Individual scalloped bezel seats cradle each halo diamond flush around the centre pear silhouette for uninterrupted sparkle.',
+    gallery: [
+      {
+        id: 'pear-engagement-salon',
+        label: 'Salon View',
+        src: pearEngagementImg,
+        alt: 'Pear-shaped halo engagement ring displayed on warm travertine stone beside lilies',
+        surface: 'editorial',
+      },
+      {
+        id: 'pear-engagement-studio',
+        label: 'Studio Angle',
+        src: pearHaloFinaleImg,
+        alt: 'Three-quarter studio view of the assembled pear halo diamond ring',
+        surface: 'editorial',
+      },
+      {
+        id: 'pear-engagement-cut',
+        label: 'Centre Stone',
+        src: pearHaloLiftImg,
+        alt: 'Architectural showcase showing the pear-cut centre stone poised above its prongs',
+        surface: 'editorial',
+      },
+    ],
+    specRows: [
+      { label: 'Centre Silhouette', value: 'Teardrop Pear Cut (Natural VVS–EF)' },
+      { label: 'Setting Style', value: 'Scalloped Halo Collar + Pavé Band' },
+      { label: 'Metal Purity', value: '950 Platinum or BIS 750 18K Gold' },
+      { label: '3D Inspection', value: 'Interactive 360° WebGL View Available' },
     ],
   },
   {
@@ -109,7 +188,7 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     categoryDisplay: 'Rings · Engagement Suite',
     description: 'Oval and pear halo solitaires crafted for promises that endure.',
     longDescription:
-      'Available with either an elongated oval center stone in warm 18K yellow gold or a graceful pear cut in cool 950 platinum, bordered by a seamless collar of precision-calibrated melee diamonds.',
+      'Available with either an elongated oval centre stone in warm 18K yellow gold or a graceful pear cut in cool 950 platinum, bordered by a seamless collar of precision-calibrated melee diamonds.',
     specs: 'Choice of Oval 18K Yellow Gold Halo or Pear 950 Platinum Halo with scalloped pavé band.',
     image: haloRingsHeroImg,
     sectionId: 'shop-diamonds',
@@ -140,6 +219,41 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       { label: 'Halo Setting', value: 'Shared-Prong Micro-Pavé Collar' },
       { label: 'Diamond Grade', value: 'Natural VVS Clarity · E–F Color' },
       { label: 'Customisation', value: 'Complimentary Engraving & First Sizing at Salon' },
+    ],
+  },
+  {
+    id: 'platinum-solitaire-band',
+    slug: 'platinum-solitaire-band',
+    title: 'Brushed Platinum Solitaire Band',
+    editorialTitleLines: ['Platinum Solitaire', 'Wedding Band'],
+    category: 'rings',
+    categoryDisplay: 'Rings · Anniversary & Vows',
+    description: 'Satin-brushed 950 platinum band inset with a flush round brilliant diamond.',
+    longDescription:
+      'Forged with a dense comfort-fit interior and soft satin exterior finish, holding a single tension-bezel round diamond level with the band profile for daily refinement.',
+    specs: 'Satin-finish 950 platinum court band with flush-set round brilliant diamond.',
+    image: platinumBandImg,
+    sectionId: 'shop-diamonds',
+    metalOptions: ['950 Platinum (Brushed)', '18K White Gold', '18K Two-Tone'],
+    sizeLabel: 'Indian Ring Size',
+    sizeOptions: ['Size 14', 'Size 16', 'Size 18', 'Size 20', 'Custom Concierge Sizing'],
+    certification: 'PGI Platinum Hallmarked · IGI Natural Diamond',
+    craftHighlight:
+      'Inner comfort-court bevel allows effortless all-day wear while protecting the flush bezel edge.',
+    gallery: [
+      {
+        id: 'platinum-band-salon',
+        label: 'Salon View',
+        src: platinumBandImg,
+        alt: 'Brushed 950 platinum band set with a single round diamond on travertine block',
+        surface: 'editorial',
+      },
+    ],
+    specRows: [
+      { label: 'Band Profile', value: '5.0 mm Comfort-Court Satin Finish' },
+      { label: 'Centre Setting', value: 'Flush Bezel Round Brilliant Diamond' },
+      { label: 'Metal Purity', value: 'PGI Certified 950 Platinum' },
+      { label: 'Engraving', value: 'Complimentary Inside-Band Date & Initials' },
     ],
   },
   {
@@ -279,6 +393,41 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       { label: 'Clasp Mechanism', value: 'Concealed Box Clasp with Dual Safety Catch' },
       { label: 'Diamond Quality', value: 'Individually Sorted VVS–EF Natural Stones' },
       { label: '3D Inspection', value: 'Interactive 360° WebGL View Available' },
+    ],
+  },
+  {
+    id: 'bridal-pear-drop-necklace',
+    slug: 'bridal-pear-drop-necklace',
+    title: 'Bridal Pear-Drop Necklace',
+    editorialTitleLines: ['Bridal Pear-Drop', 'Diamond Necklace'],
+    category: 'necklaces',
+    categoryDisplay: 'Necklaces · Wedding Suite',
+    description: 'Cascading marquise leaf vines anchored by a luminous pear-cut solitaire.',
+    longDescription:
+      'Composed of graduated marquise and brilliant diamond clusters that trace the collarbone in fluid symmetry, centred around an articulated cluster rosette and suspended pear diamond drop.',
+    specs: 'Graduated marquise leaf vines converging at a floral rosette and pear-cut solitaire drop.',
+    image: weddingNecklaceImg,
+    sectionId: 'shop-diamonds',
+    metalOptions: ['18K White Gold', '18K Yellow Gold', '950 Platinum'],
+    sizeLabel: 'Collar Fit Length',
+    sizeOptions: ['16.5" Wedding Collar', '18" Draped Reception Fit'],
+    certification: 'IGI Certified Bridal Suite · BIS Hallmarked',
+    craftHighlight:
+      'Multi-pivot micro-hinges let each leaf segment contour evenly across movement without bunching.',
+    gallery: [
+      {
+        id: 'bridal-pear-salon',
+        label: 'Salon View',
+        src: weddingNecklaceImg,
+        alt: 'Bridal diamond necklace with marquise leaf motifs and pear solitaire drop on travertine',
+        surface: 'editorial',
+      },
+    ],
+    specRows: [
+      { label: 'Drop Centrepiece', value: 'Articulated Teardrop Pear Solitaire' },
+      { label: 'Leaf Cluster Work', value: 'Hand-Matched Marquise & Round Brilliants' },
+      { label: 'Metal Purity', value: 'BIS 750 Hallmarked 18K Gold or Platinum' },
+      { label: 'Salon Care', value: 'Complimentary Wedding-Day Polish & Fit Check' },
     ],
   },
   {

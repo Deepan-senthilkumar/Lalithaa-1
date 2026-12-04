@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ArrowLeft, Box, MapPin, Phone } from 'lucide-react';
 import type { HeroProductKey } from './JewelleryProductPage';
-import necklaceThumb from '../../section-3/image.png';
-import earringThumb from '../../section-3/image copy.png';
-import ringThumb from '../../section-3/image copy 2.png';
+
+const necklaceThumb = '/images/categories/heritage-necklace-studio.png';
+const earringThumb = '/images/categories/floral-earrings-studio.png';
+const ringThumb = '/images/categories/solitaire-ring-studio.png';
 
 interface VirtualShowroomViewProps {
   onBack: () => void;
@@ -181,14 +182,32 @@ export default function VirtualShowroomView({
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#F5EDE0] text-[#0E1B38]">
-      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 py-8 sm:py-10">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#D8CBB8]">
+    <div className="w-full bg-[#F5EDE0] text-[#0E1B38]">
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 pt-5 pb-12 sm:pt-7 sm:pb-14">
+        {/* Quiet Breadcrumb Strip Inside Common Site Shell */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px] font-sans-clean text-[#6E5E4F] pb-5">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              onBack();
+            }}
+            className="hover:text-[#0E1B38] transition-colors"
+          >
+            Home
+          </a>
+          <span className="text-[#C8B8A2]" aria-hidden="true">
+            /
+          </span>
+          <span className="text-[#0E1B38] font-medium">360° Virtual Showroom</span>
+        </nav>
+
+        <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[#D8CBB8]">
           <div>
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-2 text-[13px] font-sans-clean font-medium text-[#0E1B38]/80 hover:text-[#7D5B2B] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38]"
+              className="inline-flex items-center gap-2 text-[12.5px] font-sans-clean font-medium text-[#0E1B38]/80 hover:text-[#7D5B2B] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38]"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Return to Homepage</span>
@@ -196,7 +215,7 @@ export default function VirtualShowroomView({
             <h1 className="mt-2 font-serif text-[34px] sm:text-[42px] leading-none text-[#0E1B38]">
               Lalithaa 360° Virtual Salon
             </h1>
-            <p className="mt-1.5 font-sans-clean text-[13.5px] text-[#28334A]/85">
+            <p className="mt-2 font-sans-clean text-[13.5px] text-[#28334A]/85">
               Interactive 360° sandstone gallery room loaded on demand. Drag to look around or open any piece in dedicated 3D inspection.
             </p>
           </div>
@@ -204,7 +223,7 @@ export default function VirtualShowroomView({
           <button
             type="button"
             onClick={onFindStore}
-            className="inline-flex items-center gap-2 rounded-full border border-[#0E1B38]/55 bg-[#FFFDF8] hover:bg-[#0E1B38] hover:text-[#FAF6EE] px-4 py-2 text-[12.5px] font-sans-clean font-medium cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 rounded-[2px] border border-[#0E1B38]/55 bg-[#FFFDF8] hover:bg-[#0E1B38] hover:text-[#FAF6EE] px-4 py-2 text-[12.5px] font-sans-clean font-medium cursor-pointer transition-colors"
           >
             <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Panagal Park Flagship</span>
@@ -271,6 +290,6 @@ export default function VirtualShowroomView({
           ))}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { ArrowUp, MessageCircle, X } from 'lucide-react';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { ArrowUp, Globe, MessageCircle, Phone, X } from 'lucide-react';
+import type { DiamondCategoryTab } from '../data/diamondCatalog';
 
 interface FooterProps {
   onNavigateSection: (sectionId: string) => void;
-  onOpenCollection: () => void;
+  onOpenCollection: (category?: DiamondCategoryTab) => void;
   onOpenShowroom: () => void;
   onOpenRates: () => void;
   onOpenStores: () => void;
@@ -45,7 +46,7 @@ const POLICY_COPY: Record<string, PolicyTopic> = {
 
 function AppleLogoIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="w-[17px] h-[17px] shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="currentColor" className="w-[18px] h-[18px] shrink-0" aria-hidden="true">
       <path d="M16.95 12.66c-.02-2.1 1.71-3.12 1.79-3.17-.98-1.43-2.5-1.62-3.03-1.65-1.28-.13-2.52.76-3.17.76-.66 0-1.66-.75-2.74-.73-1.4.02-2.7.82-3.42 2.08-1.47 2.55-.38 6.32 1.04 8.39.7 1.01 1.52 2.14 2.61 2.1 1.05-.04 1.45-.68 2.72-.68 1.26 0 1.63.68 2.73.65 1.13-.02 1.84-1.02 2.52-2.04.81-1.18 1.14-2.32 1.16-2.38-.03-.01-2.2-.84-2.21-3.33ZM14.87 6.53c.57-.7.96-1.66.85-2.63-.82.03-1.83.55-2.42 1.24-.52.61-.98 1.6-.86 2.55.92.07 1.86-.46 2.43-1.16Z" />
     </svg>
   );
@@ -53,7 +54,7 @@ function AppleLogoIcon() {
 
 function GooglePlayTriangleIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="w-[16px] h-[16px] shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="w-[17px] h-[17px] shrink-0" aria-hidden="true">
       <path fill="#4285F4" d="M3.6 2.4c-.3.32-.48.8-.48 1.42v16.36c0 .62.18 1.1.48 1.42l.08.07 9.16-9.16v-.22L3.68 2.33l-.08.07Z" />
       <path fill="#FBBC04" d="m15.9 15.54-3.06-3.05v-.22l3.06-3.06.07.04 3.62 2.06c1.04.59 1.04 1.55 0 2.14l-3.62 2.06-.07.03Z" />
       <path fill="#EA4335" d="M15.97 15.51 12.84 12.38 3.6 21.62c.34.36.9.4 1.53.05l10.84-6.16Z" />
@@ -62,30 +63,11 @@ function GooglePlayTriangleIcon() {
   );
 }
 
-function InstagramOutlineIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="w-[15px] h-[15px]" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 function YoutubeOutlineIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" className="w-[15px] h-[15px]" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" className="w-[15px] h-[15px] shrink-0" aria-hidden="true">
       <rect x="2.5" y="5.5" width="19" height="13" rx="3.5" />
       <path d="M10 9.5L15 12L10 14.5V9.5Z" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function FacebookOutlineIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="w-[15px] h-[15px]" aria-hidden="true">
-      <circle cx="12" cy="12" r="9.5" />
-      <path d="M14.2 8.2H12.8C12 8.2 11.7 8.7 11.7 9.4V11.2H14.1L13.7 13.7H11.7V20" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -93,27 +75,42 @@ function FacebookOutlineIcon() {
 export function Footer({
   onNavigateSection,
   onOpenCollection,
+  onOpenShowroom,
+  onOpenRates,
+  onOpenStores,
 }: FooterProps) {
   const [policyModalKey, setPolicyModalKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!policyModalKey) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPolicyModalKey(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPolicyModalKey(null);
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [policyModalKey]);
 
   const scrollToTop = () => {
+    window.dispatchEvent(new CustomEvent('lalithaa:hero-reset'));
     const prefersReduced =
       typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
   };
 
+  const handleCategoryRoute = (
+    e: MouseEvent<HTMLAnchorElement>,
+    category?: DiamondCategoryTab
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onOpenCollection(category);
+  };
+
   const colLinkClass =
-    'block text-[13px] font-sans-clean text-[#D7E0F0]/90 hover:text-[#E6C792] transition-colors cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792] rounded-xs w-fit';
+    'inline-flex items-center gap-2 text-[13px] font-sans-clean text-[#D7E0F0]/90 hover:text-[#E6C792] transition-colors cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792] rounded-xs w-fit';
 
   const activePolicy = policyModalKey ? POLICY_COPY[policyModalKey] : null;
 
@@ -122,11 +119,11 @@ export function Footer({
       aria-label="Lalithaa Jewellery Site Footer"
       className="relative z-10 w-full bg-[#081748] text-[#FAF6EE] select-none"
     >
-      <div className="max-w-[1380px] mx-auto px-6 sm:px-10 lg:px-12 pt-12 sm:pt-14 pb-7">
-        {/* 4-Column Grid matching the crisp navy editorial layout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.9fr_0.95fr_1.15fr] gap-y-10 lg:gap-y-0">
-          {/* Column 1: White Lalithaa Signature Logo + Thin Rule + QR Code & Stacked Store Badges */}
-          <div className="lg:pr-10 flex flex-col justify-between">
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 pt-9 sm:pt-11 pb-6">
+        {/* 4-Column Structure: Logo & App Access | Shopping Links | Customer Care | Social & Contact */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.25fr_0.9fr_1fr_1.05fr] gap-y-8 lg:gap-y-0">
+          {/* Column 1: Logo & App Access */}
+          <div className="lg:pr-8 flex flex-col justify-between">
             <div>
               <button
                 type="button"
@@ -137,45 +134,43 @@ export function Footer({
                 <img
                   src="/lalithaa_logo.svg"
                   alt="Lalithaa Jewellery"
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                   style={{ filter: 'brightness(0) invert(1)' }}
-                  className="h-[60px] sm:h-[68px] w-auto object-contain"
+                  className="h-[58px] sm:h-[64px] w-auto object-contain"
                 />
               </button>
 
-              <div className="w-full max-w-[240px] h-[1px] bg-white/14 my-5" aria-hidden="true" />
+              <div className="w-full max-w-[248px] h-[1px] bg-white/14 my-4" aria-hidden="true" />
+
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#C8A265] font-sans-clean font-medium mb-2.5">
+                Lalithaa Jewellery App
+              </p>
 
               <div className="flex items-center gap-3.5">
-                <a
-                  href={OFFICIAL_SITE_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Scan or click QR code for Lalithaa Jewellery App"
-                  className="w-[78px] h-[78px] rounded-[8px] bg-white p-1.5 shadow-[0_6px_16px_rgba(0,0,0,0.28)] shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792]"
-                >
+                <div className="w-[86px] h-[86px] rounded-[8px] bg-white p-1.5 shadow-[0_6px_16px_rgba(0,0,0,0.28)] shrink-0">
                   <img
                     src="/lalithaa-app-qr.svg"
-                    alt="QR code for Lalithaa Jewellery"
-                    loading="lazy"
+                    alt="QR code to download the Lalithaa Jewellery App"
+                    loading="eager"
                     decoding="async"
                     className="w-full h-full block"
                   />
-                </a>
+                </div>
 
                 <div className="flex flex-col gap-2">
                   <a
                     href={APP_STORE_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="w-[126px] h-[35px] rounded-[6px] border border-white/35 bg-[#040B24] hover:bg-[#0D1E52] hover:border-[#E6C792] px-2.5 flex items-center gap-2 text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792]"
+                    className="w-[138px] h-[38px] rounded-[6px] border border-white/40 bg-[#040B24] hover:bg-[#0D1E52] hover:border-[#E6C792] px-2.5 flex items-center gap-2 text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792]"
                   >
                     <AppleLogoIcon />
-                    <span className="leading-[1.05]">
-                      <span className="block text-[7.5px] font-sans-clean text-white/85">
+                    <span className="leading-[1.08]">
+                      <span className="block text-[8px] font-sans-clean text-white/85">
                         Download on the
                       </span>
-                      <span className="block text-[11.5px] font-sans-clean font-semibold tracking-tight">
+                      <span className="block text-[12px] font-sans-clean font-semibold tracking-tight">
                         App Store
                       </span>
                     </span>
@@ -185,14 +180,14 @@ export function Footer({
                     href={GOOGLE_PLAY_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="w-[126px] h-[35px] rounded-[6px] border border-white/35 bg-[#040B24] hover:bg-[#0D1E52] hover:border-[#E6C792] px-2.5 flex items-center gap-2 text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792]"
+                    className="w-[138px] h-[38px] rounded-[6px] border border-white/40 bg-[#040B24] hover:bg-[#0D1E52] hover:border-[#E6C792] px-2.5 flex items-center gap-2 text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792]"
                   >
                     <GooglePlayTriangleIcon />
-                    <span className="leading-[1.05]">
-                      <span className="block text-[7px] uppercase tracking-wider font-sans-clean text-white/85">
+                    <span className="leading-[1.08]">
+                      <span className="block text-[7.5px] uppercase tracking-wider font-sans-clean text-white/85">
                         GET IT ON
                       </span>
-                      <span className="block text-[11px] font-sans-clean font-semibold tracking-tight">
+                      <span className="block text-[12px] font-sans-clean font-semibold tracking-tight">
                         Google Play
                       </span>
                     </span>
@@ -202,13 +197,70 @@ export function Footer({
             </div>
           </div>
 
-          {/* Column 2: Shop Jewellery */}
-          <div className="lg:border-l lg:border-white/12 lg:px-10">
+          {/* Column 2: Shopping Links (unique destinations listed once) */}
+          <div className="lg:border-l lg:border-white/12 lg:px-8">
             <h3 className="font-serif font-normal text-[19px] text-[#FAF6EE]">
               Shop Jewellery
             </h3>
-            <div className="w-8 h-[1.5px] bg-[#C8A265] mt-2 mb-5" aria-hidden="true" />
-            <ul className="space-y-2.5">
+            <div className="w-8 h-[1.5px] bg-[#C8A265] mt-2 mb-4" aria-hidden="true" />
+            <ul className="space-y-2">
+              <li>
+                <a
+                  href="/collection"
+                  onClick={(e) => handleCategoryRoute(e, 'all')}
+                  className={colLinkClass}
+                >
+                  All Diamond Jewellery
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/collection?category=rings"
+                  onClick={(e) => handleCategoryRoute(e, 'rings')}
+                  className={colLinkClass}
+                >
+                  Rings
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/collection?category=earrings"
+                  onClick={(e) => handleCategoryRoute(e, 'earrings')}
+                  className={colLinkClass}
+                >
+                  Earrings
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/collection?category=necklaces"
+                  onClick={(e) => handleCategoryRoute(e, 'necklaces')}
+                  className={colLinkClass}
+                >
+                  Necklaces
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/collection?category=bracelets"
+                  onClick={(e) => handleCategoryRoute(e, 'bracelets')}
+                  className={colLinkClass}
+                >
+                  Bracelets
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#stone-shape"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigateSection('stone-shape');
+                  }}
+                  className={colLinkClass}
+                >
+                  Diamond Shapes
+                </a>
+              </li>
               <li>
                 <a
                   href="#shop-diamonds"
@@ -218,43 +270,7 @@ export function Footer({
                   }}
                   className={colLinkClass}
                 >
-                  Diamonds
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#shop-by-occasion"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigateSection('shop-by-occasion');
-                  }}
-                  className={colLinkClass}
-                >
-                  Gold
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#shop-by-occasion"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigateSection('shop-by-occasion');
-                  }}
-                  className={colLinkClass}
-                >
-                  Bridal
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/collection"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onOpenCollection();
-                  }}
-                  className={colLinkClass}
-                >
-                  Collections
+                  Shop by Category
                 </a>
               </li>
               <li>
@@ -269,16 +285,59 @@ export function Footer({
                   Shop by Occasion
                 </a>
               </li>
+              <li>
+                <a
+                  href="#craftsmanship"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigateSection('craftsmanship');
+                  }}
+                  className={colLinkClass}
+                >
+                  Craftsmanship
+                </a>
+              </li>
             </ul>
           </div>
 
-          {/* Column 3: Help & Policies */}
-          <div className="lg:border-l lg:border-white/12 lg:px-10">
+          {/* Column 3: Customer Care & Showrooms */}
+          <div className="lg:border-l lg:border-white/12 lg:px-8">
             <h3 className="font-serif font-normal text-[19px] text-[#FAF6EE]">
-              Help &amp; Policies
+              Customer Care
             </h3>
-            <div className="w-8 h-[1.5px] bg-[#C8A265] mt-2 mb-5" aria-hidden="true" />
-            <ul className="space-y-2.5">
+            <div className="w-8 h-[1.5px] bg-[#C8A265] mt-2 mb-4" aria-hidden="true" />
+            <ul className="space-y-2">
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenStores}
+                  className={colLinkClass}
+                >
+                  Find a Showroom
+                </button>
+              </li>
+              <li>
+                <a
+                  href="/virtual-showroom"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onOpenShowroom();
+                  }}
+                  className={colLinkClass}
+                >
+                  Take a Virtual Tour
+                </a>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenRates}
+                  className={colLinkClass}
+                >
+                  Gold &amp; Diamond Rates
+                </button>
+              </li>
               <li>
                 <a
                   href="#enquiry"
@@ -288,7 +347,7 @@ export function Footer({
                   }}
                   className={colLinkClass}
                 >
-                  Contact Us
+                  Enquiry Desk
                 </a>
               </li>
               <li>
@@ -306,7 +365,7 @@ export function Footer({
                   onClick={() => setPolicyModalKey('shipping')}
                   className={colLinkClass}
                 >
-                  Shipping &amp; Delivery
+                  Shipping &amp; Pickup
                 </button>
               </li>
               <li>
@@ -330,61 +389,62 @@ export function Footer({
             </ul>
           </div>
 
-          {/* Column 4: Connect with Lalithaa + Accepted Payments */}
-          <div className="lg:border-l lg:border-white/12 lg:pl-10">
+          {/* Column 4: Social & Contact + Accepted Payments */}
+          <div className="lg:border-l lg:border-white/12 lg:pl-8">
             <h3 className="font-serif font-normal text-[19px] text-[#FAF6EE]">
-              Connect with Lalithaa
+              Contact &amp; Connect
             </h3>
+            <div className="w-8 h-[1.5px] bg-[#C8A265] mt-2 mb-4" aria-hidden="true" />
 
-            <div className="mt-5 flex items-center gap-3">
-              <a
-                href={OFFICIAL_SITE_URL}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Instagram & updates via Lalithaa Jewellery official website"
-                className="w-9 h-9 rounded-full border border-white/25 hover:border-[#E6C792] text-[#E6EBF5] hover:text-[#E6C792] flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792]"
-              >
-                <InstagramOutlineIcon />
-              </a>
+            <ul className="space-y-2.5">
+              <li>
+                <a href="tel:04428141177" className={colLinkClass}>
+                  <Phone className="w-4 h-4 text-[#C8A265] shrink-0" aria-hidden="true" />
+                  <span>044 - 2814 1177</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={colLinkClass}
+                >
+                  <MessageCircle className="w-4 h-4 text-[#C8A265] shrink-0" aria-hidden="true" />
+                  <span>WhatsApp Concierge</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={YOUTUBE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={colLinkClass}
+                >
+                  <YoutubeOutlineIcon />
+                  <span>Lalithaa on YouTube</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={OFFICIAL_SITE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={colLinkClass}
+                >
+                  <Globe className="w-4 h-4 text-[#C8A265] shrink-0" aria-hidden="true" />
+                  <span>lalithaajewellery.com</span>
+                </a>
+              </li>
+            </ul>
 
-              <a
-                href={YOUTUBE_URL}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Lalithaa Jewellery on YouTube"
-                className="w-9 h-9 rounded-full border border-white/25 hover:border-[#E6C792] text-[#E6EBF5] hover:text-[#E6C792] flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792]"
-              >
-                <YoutubeOutlineIcon />
-              </a>
-
-              <a
-                href={OFFICIAL_SITE_URL}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Lalithaa Jewellery Facebook & social hub via official website"
-                className="w-9 h-9 rounded-full border border-white/25 hover:border-[#E6C792] text-[#E6EBF5] hover:text-[#E6C792] flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792]"
-              >
-                <FacebookOutlineIcon />
-              </a>
-
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="WhatsApp Lalithaa Jewellery Concierge"
-                className="w-9 h-9 rounded-full border border-white/25 hover:border-[#E6C792] text-[#E6EBF5] hover:text-[#E6C792] flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6C792]"
-              >
-                <MessageCircle className="w-[15px] h-[15px]" strokeWidth={1.75} aria-hidden="true" />
-              </a>
-            </div>
-
-            <div className="w-full h-[1px] bg-white/12 my-6" aria-hidden="true" />
+            <div className="w-full h-[1px] bg-white/12 my-5" aria-hidden="true" />
 
             <h3 className="font-serif font-normal text-[17px] text-[#FAF6EE]">
               Accepted payments
             </h3>
 
-            <div className="mt-3.5 flex items-center gap-2.5" aria-label="Accepted payment methods: Visa, Mastercard, UPI">
+            <div className="mt-3 flex items-center gap-2.5" aria-label="Accepted payment methods: Visa, Mastercard, UPI">
               {/* VISA Badge */}
               <div className="h-[30px] w-[48px] rounded-[4px] bg-[#FAF6EE] flex items-center justify-center px-1.5 shadow-xs">
                 <svg viewBox="0 0 60 20" className="w-full h-3.5" aria-hidden="true">
@@ -435,7 +495,7 @@ export function Footer({
         </div>
 
         {/* Bottom Legal Row */}
-        <div className="mt-10 pt-5 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11.5px] font-sans-clean text-[#C7D2E6]/80">
+        <div className="mt-8 pt-4 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11.5px] font-sans-clean text-[#C7D2E6]/85">
           <p>© {new Date().getFullYear()} Lalithaa Jewellery</p>
 
           <button
@@ -457,7 +517,7 @@ export function Footer({
         </div>
       </div>
 
-      {/* Lightweight Policy Info Modal (ensures policy & terms links work cleanly with zero fake claims) */}
+      {/* Policy Info Modal */}
       {activePolicy && (
         <div
           role="dialog"

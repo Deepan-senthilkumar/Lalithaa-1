@@ -19,6 +19,11 @@ function disposeModel(model, sharedMaterials = []) {
   }
 }
 
+function isPlatinumMaterial(material, objectName = '') {
+  const label = `${material?.name ?? ''} ${objectName}`.toLowerCase();
+  return label.includes('silver') || label.includes('platinum') || label.includes('white');
+}
+
 function isDiamondMaterial(material, objectName = '') {
   const label = `${material?.name ?? ''} ${objectName}`.toLowerCase();
   return (
@@ -197,7 +202,18 @@ export function mountJewelleryViewer(container, url, onReady, onError) {
     side: THREE.DoubleSide,
   });
 
-  customMaterials.push(diamondMaterial, goldMaterial);
+  // Cool 950 platinum / white-gold finish for silver & platinum mounts
+  const platinumMaterial = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#E0E5EE'),
+    metalness: 0.94,
+    roughness: 0.13,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.1,
+    envMapIntensity: 1.65,
+    side: THREE.DoubleSide,
+  });
+
+  customMaterials.push(diamondMaterial, goldMaterial, platinumMaterial);
 
   new GLTFLoader().load(
     url,
@@ -212,7 +228,11 @@ export function mountJewelleryViewer(container, url, onReady, onError) {
         if (!object.isMesh) return;
         const origMats = [].concat(object.material);
         const mapped = origMats.map((m) =>
-          isDiamondMaterial(m, object.name) ? diamondMaterial : goldMaterial
+          isDiamondMaterial(m, object.name)
+            ? diamondMaterial
+            : isPlatinumMaterial(m, object.name)
+              ? platinumMaterial
+              : goldMaterial
         );
         object.material = Array.isArray(object.material) ? mapped : mapped[0];
         for (const orig of origMats) {

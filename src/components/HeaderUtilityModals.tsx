@@ -40,6 +40,7 @@ interface HeaderUtilityModalsProps {
   onClose: () => void;
   onNavigateSection: (sectionId: string) => void;
   onOpenProductRoute?: (key: HeroProductKey) => void;
+  onOpenShowroom?: () => void;
   wishlistIds: string[];
   bagIds: string[];
   recentIds: string[];
@@ -54,6 +55,7 @@ export function HeaderUtilityModals({
   onClose,
   onNavigateSection,
   onOpenProductRoute,
+  onOpenShowroom,
   wishlistIds,
   bagIds,
   recentIds,
@@ -405,6 +407,23 @@ export function HeaderUtilityModals({
                   <p className="text-[13px] text-[#5C4F43] leading-relaxed">
                     Visit our flagship diamond showroom or arrange a private video viewing with our certified gemologists.
                   </p>
+                  {activeDialog === 'stores' && onOpenShowroom && (
+                    <a
+                      href="/virtual-showroom"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                          return;
+                        }
+                        e.preventDefault();
+                        onClose();
+                        onOpenShowroom();
+                      }}
+                      className="inline-flex items-center gap-1.5 pt-1 text-[12.5px] font-semibold text-[#191B49] hover:text-[#7D5B2B] underline underline-offset-4 decoration-[#C8A265]"
+                    >
+                      <span>Take a Virtual Tour (360°)</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
               )}
 

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SolitaireViewerHandle } from './solitaire-viewer';
 
-import crownPng from '../../Lalithaa-Solitaire-Scroll-Kit/crown.png';
-import settingPng from '../../Lalithaa-Solitaire-Scroll-Kit/setting.png';
-import bandPng from '../../Lalithaa-Solitaire-Scroll-Kit/band.png';
+const crownPng = '/images/craftsmanship/solitaire-crown.png';
+const settingPng = '/images/craftsmanship/solitaire-setting.png';
+const bandPng = '/images/craftsmanship/solitaire-band.png';
 
 export type SolitaireViewId = 'crown' | 'setting' | 'band';
 
@@ -319,15 +319,13 @@ export function SolitaireUpCloseSection() {
 
               <h2
                 id="solitaire-up-close-heading"
-                className="font-serif font-normal text-[38px] sm:text-[46px] md:text-[46px] lg:text-[58px] xl:text-[64px] leading-[1.0] tracking-[-0.015em] text-[#0E1B38]"
+                className="font-serif font-normal text-[34px] sm:text-[42px] md:text-[42px] lg:text-[52px] xl:text-[58px] leading-[1.04] tracking-[-0.015em] text-[#0E1B38]"
               >
-                The Solitaire,
-                <br />
-                Up Close
+                See the details up close
               </h2>
 
-              <p className="mt-3.5 sm:mt-4 font-serif italic text-[16px] sm:text-[17.5px] lg:text-[19px] text-[#28334A]/90 leading-snug">
-                Explore the crown, the setting, and the band.
+              <p className="mt-3 sm:mt-4 font-sans-clean text-[14.5px] sm:text-[15.5px] lg:text-[16px] text-[#28334A]/90 leading-[1.55] max-w-[36ch]">
+                Rotate the ring to see how the diamond sits in its setting and how the band is finished.
               </p>
             </div>
 

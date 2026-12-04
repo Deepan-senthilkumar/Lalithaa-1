@@ -6,6 +6,11 @@
     --color-navy-dark: #12163A;
     --color-ivory: #F8F3E9;
     --color-gold: #C8A265;
+    --header-height: 135px;
+  }
+
+  html {
+    scroll-padding-top: calc(var(--header-height, 135px) + 16px);
   }
 
   body {
@@ -149,29 +154,89 @@
 @keyframes earringPendulumSway {
   0%,
   100% {
-    transform: translateY(-3px) rotate(-2.4deg);
-  }
-  25% {
-    transform: translateY(3.5px) rotate(0deg);
+    transform: rotate(-2.4deg);
   }
   50% {
-    transform: translateY(-3px) rotate(2.4deg);
-  }
-  75% {
-    transform: translateY(3.5px) rotate(0deg);
+    transform: rotate(2.4deg);
   }
 }
 
 .shop-earring-sway {
-  transform-origin: 50% 8%;
-  animation: earringPendulumSway 4.4s ease-in-out infinite;
+  transform-origin: 50% 39.2%;
+  animation: earringPendulumSway 4.2s ease-in-out infinite;
   will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .shape-stone-enter,
-  .shop-earring-sway {
+  .shop-earring-sway,
+  .occasion-heading-reveal,
+  .occasion-reveal-item,
+  .occasion-label-reveal,
+  .occasion-window-tilt,
+  .occasion-window-parallax,
+  .occasion-arrow-slide,
+  .occasion-wedding-sweep {
     animation: none !important;
+    transition: none !important;
     transform: none !important;
+  }
+}
+
+/* Single soft champagne light sweep across the Wedding arch as it settles (fades out within ~700 ms) */
+@keyframes occasionWeddingLightSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-115%) skewX(-18deg);
+  }
+  25% {
+    opacity: 0.62;
+  }
+  75% {
+    opacity: 0.32;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(125%) skewX(-18deg);
+  }
+}
+
+.occasion-wedding-sweep {
+  animation: occasionWeddingLightSweep 700ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+/* Preserves rounded arch clipping cleanly in WebKit/Blink during transform/scale animation */
+.occasion-arch-mask {
+  isolation: isolate;
+  clip-path: inset(0 round 999px 999px 0 0);
+}
+
+/* Desktop keyboard focus / hover subtle arrow 3px slide */
+.occasion-arrow-slide {
+  transform: translate3d(0, 0, 0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .occasion-arrow-slide {
+    transform: translate3d(3px, -3px, 0);
+  }
+}
+
+.group:focus-visible .occasion-arrow-slide {
+  transform: translate3d(3px, -3px, 0);
+}
+
+/* Product-led occasion cropping: separate focal framing on mobile vs tablet/desktop */
+.occasion-photo-crop {
+  object-position: var(--occ-pos-mobile, 50% 50%);
+  transform: scale(var(--occ-scale-mobile, 1));
+  transform-origin: var(--occ-origin-mobile, 50% 50%);
+}
+
+@media (min-width: 768px) {
+  .occasion-photo-crop {
+    object-position: var(--occ-pos-desktop, 50% 50%);
+    transform: scale(var(--occ-scale-desktop, 1));
+    transform-origin: var(--occ-origin-desktop, 50% 50%);
   }
 }
