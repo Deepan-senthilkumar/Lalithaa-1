@@ -371,20 +371,16 @@ export function CollectionPage({
           <div className="mt-7 sm:mt-8 grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6 lg:gap-7">
             {visibleItems.map((item) => {
               const isSaved = wishlistIds.includes(item.id);
-              const imageFocusClass =
-                item.id === 'halo-engagement-rings'
-                  ? 'object-cover object-[14%_50%]'
-                  : 'object-cover object-center';
               const displayPrice = item.price ?? 'Enquire for price';
 
               return (
                 <article
                   key={item.id}
                   data-catalog-card={item.id}
-                  className="group rounded-[4px] border border-[#E2D4BF] hover:border-[#C29C63] bg-[#FFFDF8] overflow-hidden shadow-[0_8px_24px_rgba(14,27,56,0.04)] transition-colors flex flex-col"
+                  className="group rounded-[3px] border border-[#E2D4BF] hover:border-[#C29C63] bg-[#FFFDF8] overflow-hidden shadow-[0_8px_24px_rgba(14,27,56,0.04)] transition-colors flex flex-col"
                 >
-                  {/* Uniform 4:3 Image Frame */}
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_50%,#F9F2E6_0%,#EADAC2_65%,#DFC9A8_100%)]">
+                  {/* Clean Unobstructed 4:3 Image Frame */}
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EFE3CF]">
                     <a
                       href={`/products/${item.slug}`}
                       onClick={(e) => {
@@ -400,33 +396,9 @@ export function CollectionPage({
                         alt={item.title}
                         loading="eager"
                         decoding="sync"
-                        className={`w-full h-full transition-transform duration-500 group-hover:scale-[1.03] ${
-                          item.isCutout
-                            ? 'object-contain p-4 sm:p-6 drop-shadow-[0_14px_18px_rgba(62,40,14,0.22)]'
-                            : imageFocusClass
-                        }`}
+                        className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     </a>
-
-                    {/* Top-Left Feature Capability Pills (3D & Camera Try-On) */}
-                    <div className="pointer-events-none absolute top-2.5 left-2.5 sm:top-3.5 sm:left-3.5 flex flex-wrap gap-1.5">
-                      {item.modelUrl && (
-                        <button
-                          type="button"
-                          onClick={() => handleViewDetails(item, true)}
-                          className="pointer-events-auto inline-flex items-center gap-1 rounded-[2px] bg-[#0E1B38]/88 hover:bg-[#0E1B38] text-[#FAF6EE] px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-[11px] font-sans-clean font-medium tracking-wide cursor-pointer transition-colors"
-                        >
-                          <Box className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#E6C792]" aria-hidden="true" />
-                          <span>3D View</span>
-                        </button>
-                      )}
-                      {item.tryOnConfig && (
-                        <span className="hidden sm:inline-flex items-center gap-1 rounded-[2px] bg-[#FAF4EC]/92 text-[#0E1B38] border border-[#D4C3AA] px-2 py-0.5 text-[10.5px] font-sans-clean font-medium">
-                          <Camera className="w-2.5 h-2.5 text-[#8A6836]" aria-hidden="true" />
-                          <span>Try-On</span>
-                        </span>
-                      )}
-                    </div>
 
                     {/* Top-Right Wishlist Button */}
                     <button
@@ -436,7 +408,7 @@ export function CollectionPage({
                       aria-label={
                         isSaved ? `Remove ${item.title} from wishlist` : `Save ${item.title} to wishlist`
                       }
-                      className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#FFFDF8]/92 hover:bg-[#FFFDF8] border border-[#DFD2C0] flex items-center justify-center shadow-xs cursor-pointer transition-colors"
+                      className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-8 h-8 rounded-full bg-[#FFFDF8]/92 hover:bg-[#FFFDF8] border border-[#DFD2C0] flex items-center justify-center shadow-xs cursor-pointer transition-colors"
                     >
                       <Heart
                         className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
@@ -447,12 +419,36 @@ export function CollectionPage({
                     </button>
                   </div>
 
-                  {/* Card Details & Honest Price / Enquiry Link */}
+                  {/* Card Details, Interactive Capability Indicators & Price */}
                   <div className="p-3.5 sm:p-5 flex-1 flex flex-col justify-between">
                     <div>
-                      <p className="font-sans-clean text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.16em] text-[#8A6836] font-medium truncate">
-                        {item.stoneShapeDisplay}
-                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-sans-clean text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.16em] text-[#8A6836] font-medium truncate">
+                          {item.stoneShapeDisplay}
+                        </p>
+                        <div className="hidden sm:flex items-center gap-1.5 shrink-0 text-[10px] font-sans-clean text-[#6E5E4F]">
+                          {item.modelUrl && (
+                            <button
+                              type="button"
+                              onClick={() => handleViewDetails(item, true)}
+                              title="Inspect in 3D"
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] border border-[#E2D4BF] hover:border-[#0E1B38] text-[#0E1B38] cursor-pointer transition-colors"
+                            >
+                              <Box className="w-2.5 h-2.5 text-[#8A6836]" aria-hidden="true" />
+                              <span>3D</span>
+                            </button>
+                          )}
+                          {item.tryOnConfig && (
+                            <span
+                              title="Live camera try-on supported"
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] border border-[#DFC9A4] bg-[#F7EEDC] text-[#6E5020]"
+                            >
+                              <Camera className="w-2.5 h-2.5" aria-hidden="true" />
+                              <span>Try-On</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
 
                       <h2 className="mt-1 font-serif text-[18px] sm:text-[23px] leading-[1.16] text-[#0E1B38]">
                         <a

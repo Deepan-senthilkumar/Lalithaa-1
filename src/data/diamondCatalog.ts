@@ -1,25 +1,9 @@
 const ringStudioImg = '/images/categories/solitaire-ring-studio.png';
-const ringCutoutImg = '/images/occasions/solitaire-ring.png';
-const solitaireCrownImg = '/images/craftsmanship/solitaire-crown.png';
-const solitaireSettingImg = '/images/craftsmanship/solitaire-setting.png';
-const solitaireBandImg = '/images/craftsmanship/solitaire-band.png';
-const pearEngagementImg = '/images/occasions/occasion-engagement.webp';
-const platinumBandImg = '/images/occasions/occasion-groom.webp';
-const pearHaloFinaleImg = '/images/hero-stage-finale.webp';
-const pearHaloLiftImg = '/images/hero-stage-pear.webp';
-const haloRingsHeroImg = '/images/halo-engagement-rings.jpg';
-const eleganceBandImg = '/images/sections/elegance-ring-bg.jpg';
 const earringsStudioImg = '/images/categories/floral-earrings-studio.png';
-const earringsEditorialImg = '/images/categories/editorial-closeup.png';
-const earringsCutoutImg = '/images/occasions/drop-earring.png';
 const necklaceStudioImg = '/images/categories/heritage-necklace-studio.png';
-const weddingNecklaceImg = '/images/occasions/occasion-wedding.webp';
-const necklaceCutoutImg = '/images/occasions/diamond-necklace.png';
-const pendantFinishedImg = '/images/craftsmanship/pendant-finished.png';
 const pendantSettingImg = '/images/craftsmanship/pendant-setting.png';
 const pendantShapingImg = '/images/craftsmanship/pendant-shaping.png';
 const pendantSketchImg = '/images/craftsmanship/pendant-sketch.png';
-const tennisBraceletImg = '/images/occasions/tennis-bracelet.png';
 
 export type HeroProductKey = 'earring' | 'necklace';
 export type DiamondCategoryTab = 'all' | 'rings' | 'earrings' | 'necklaces' | 'bracelets';
@@ -39,29 +23,34 @@ export interface CollectionFilterState {
   shape: DiamondShapeFilter;
 }
 
-export interface RingTryOnConfig {
+export type TryOnModality = 'ring' | 'bracelet' | 'earrings' | 'necklace';
+
+export interface JewelleryTryOnConfig {
+  mode: TryOnModality;
   modelUrl: string;
-  intendedFinger: 'ring' | 'index' | 'middle';
-  /** Euler [rx, ry, rz] radians correcting GLB axes relative to tracked finger basis */
+  /** Hand-tracking target finger (applies when mode === 'ring') */
+  intendedFinger?: 'ring' | 'index' | 'middle';
+  /** Euler [rx, ry, rz] radians correcting 3D asset axes relative to tracked anatomy basis */
   orientationCorrectionRad: [number, number, number];
-  /** Scale multiplier calibrated from hand landmarks to local GLB ring bore */
+  /** Scale multiplier calibrated from landmark proportions to 3D jewel geometry */
   scaleCalibration: number;
-  /** Outward offset along dorsal hand normal (fraction of estimated finger radius) */
+  /** Outward offset along camera-facing surface normal */
   dorsalOffsetFactor: number;
-  /** Shank loop Y-offset in local GLB space to center bore at origin */
-  localShankCenterOffsetY: number;
-  /** Outer-to-inner calibrated shank diameter in local GLB coordinates */
-  localShankDiameter: number;
+  /** Shank loop Y-offset in local 3D space (rings) */
+  localShankCenterOffsetY?: number;
+  /** Outer-to-inner calibrated shank diameter in local 3D coordinates */
+  localShankDiameter?: number;
   /** Normalized offset along Ring MCP (13) -> Ring PIP (14) */
-  fingerSegmentT: number;
+  fingerSegmentT?: number;
 }
+
+export type RingTryOnConfig = JewelleryTryOnConfig;
 
 export interface ProductGalleryMedia {
   id: string;
   label: string;
   src: string;
   alt: string;
-  /** Light editorial photo vs transparent cutout vs dark-ground 3D render */
   surface?: 'editorial' | 'cutout' | 'charcoal';
 }
 
@@ -89,7 +78,7 @@ export interface DiamondCatalogItem {
   featuredInAllOrder?: number;
   productRouteKey?: HeroProductKey;
   modelUrl?: string;
-  tryOnConfig?: RingTryOnConfig;
+  tryOnConfig?: JewelleryTryOnConfig;
   metalOptions: string[];
   sizeLabel: string;
   sizeOptions: string[];
@@ -118,18 +107,19 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     longDescription:
       'Set in cool 950 platinum with a tapered teardrop solitaire at its heart, encircled by scalloped halo melee stones and dual pavé shoulders designed for luminous fire from every viewing angle.',
     specs: 'Pear-cut natural solitaire with scalloped diamond halo and pavé shoulder band.',
-    image: pearEngagementImg,
+    image: '/images/products/pear-halo-front.jpg',
     sectionId: 'shop-diamonds',
     modelUrl: '/models/silver-pear-halo-ring.glb',
     tryOnConfig: {
+      mode: 'ring',
       modelUrl: '/models/silver-pear-halo-ring.glb',
       intendedFinger: 'ring',
       orientationCorrectionRad: [0, Math.PI, 0],
-      scaleCalibration: 1.16,
+      scaleCalibration: 0.78,
       dorsalOffsetFactor: 0.04,
       localShankCenterOffsetY: -0.9,
       localShankDiameter: 1.94,
-      fingerSegmentT: 0.36,
+      fingerSegmentT: 0.48,
     },
     metalOptions: ['950 Platinum', '18K White Gold', '18K Yellow Gold'],
     sizeLabel: 'Indian Ring Size',
@@ -139,24 +129,31 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       'Individual scalloped bezel seats cradle each halo diamond flush around the centre pear silhouette for uninterrupted sparkle.',
     gallery: [
       {
-        id: 'pear-engagement-salon',
-        label: 'Salon View',
-        src: pearEngagementImg,
-        alt: 'Pear-shaped halo engagement ring displayed on warm travertine stone beside lilies',
+        id: 'pear-engagement-hero',
+        label: 'Salon Hero',
+        src: '/images/products/pear-halo-front.jpg',
+        alt: 'Platinum pear-shaped halo diamond engagement ring poised on warm travertine beside draped silk',
         surface: 'editorial',
       },
       {
-        id: 'pear-engagement-studio',
-        label: 'Side & Studio',
-        src: pearHaloFinaleImg,
-        alt: 'Three-quarter studio view of the assembled pear halo diamond ring',
+        id: 'pear-engagement-closeup',
+        label: 'Crown Macro',
+        src: '/images/products/pear-halo-closeup.jpg',
+        alt: 'Macro detail of the pear-cut solitaire facet table and scalloped micro-pavé halo collar',
         surface: 'editorial',
       },
       {
-        id: 'pear-engagement-cut',
-        label: 'Close-Up Crown',
-        src: pearHaloLiftImg,
-        alt: 'Close-up architectural study showing the pear-cut centre stone poised above its prongs',
+        id: 'pear-engagement-editorial',
+        label: 'Botanical Study',
+        src: '/images/products/pear-halo-editorial.jpg',
+        alt: 'Pear halo ring staged on limestone pedestal beside soft pink lilies in morning light',
+        surface: 'editorial',
+      },
+      {
+        id: 'pear-engagement-side',
+        label: 'Side Gallery',
+        src: '/images/products/pear-halo-side.jpg',
+        alt: 'Three-quarter profile showing the sculpted halo basket and diamond shoulder pavé',
         surface: 'editorial',
       },
     ],
@@ -164,7 +161,7 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       { label: 'Centre Silhouette', value: 'Teardrop Pear Cut (Natural VVS–EF)' },
       { label: 'Setting Style', value: 'Scalloped Halo Collar + Pavé Band' },
       { label: 'Metal Purity', value: '950 Platinum or BIS 750 18K Gold' },
-      { label: 'Interactive Options', value: '360° 3D Viewer & Camera Ring Try-On' },
+      { label: 'Interactive Options', value: '360° 3D Viewer & Live Camera Ring Try-On' },
     ],
   },
   {
@@ -177,7 +174,7 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     occasions: ['engagement', 'anniversary'],
     stoneShapes: ['round'],
     stoneShapeDisplay: 'Round Brilliant',
-    description: 'Timeless brilliance for every occasion.',
+    description: 'Timeless brilliance anchored in a six-prong cathedral basket.',
     longDescription:
       'Hand-built around a single certified round brilliant diamond suspended in a balanced six-prong open gallery, paired with micro-pavé shoulders that amplify natural fire from every angle.',
     specs: 'Round brilliant natural diamond solitaire with micro-pavé shoulders and open light-return basket.',
@@ -185,6 +182,17 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     sectionId: 'shop-diamonds',
     featuredInAllOrder: 0,
     modelUrl: '/models/solitaire-ring.glb',
+    tryOnConfig: {
+      mode: 'ring',
+      modelUrl: '/models/solitaire-ring.glb',
+      intendedFinger: 'ring',
+      orientationCorrectionRad: [0, 0, 0],
+      scaleCalibration: 0.78,
+      dorsalOffsetFactor: 0.04,
+      localShankCenterOffsetY: 0,
+      localShankDiameter: 2.02,
+      fingerSegmentT: 0.48,
+    },
     metalOptions: ['950 Platinum', '18K Yellow Gold', '18K Rose Gold'],
     sizeLabel: 'Indian Ring Size',
     sizeOptions: ['Size 10', 'Size 12', 'Size 14', 'Size 16', 'Custom Concierge Sizing'],
@@ -193,46 +201,39 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       'Low-profile cathedral shoulders sit flush against wedding bands while admitting full side light through the basket.',
     gallery: [
       {
-        id: 'solitaire-editorial',
-        label: 'Salon View',
+        id: 'solitaire-salon',
+        label: 'Salon Hero',
         src: ringStudioImg,
         alt: 'Classic solitaire diamond ring staged on warm travertine pedestal beside pink lilies',
         surface: 'editorial',
       },
       {
-        id: 'solitaire-front',
+        id: 'solitaire-closeup',
+        label: 'Crown Macro',
+        src: '/images/products/solitaire-closeup.jpg',
+        alt: 'Top macro close-up of the six-prong round brilliant diamond and 950 platinum pavé band',
+        surface: 'editorial',
+      },
+      {
+        id: 'solitaire-front-studio',
         label: 'Front Profile',
-        src: ringCutoutImg,
-        alt: 'Front closeup of round brilliant diamond solitaire ring with pavé shoulders',
-        surface: 'cutout',
+        src: '/images/products/solitaire-profile-studio.jpg',
+        alt: 'Clean frontal profile of the round diamond solitaire ring on champagne silk',
+        surface: 'editorial',
       },
       {
-        id: 'solitaire-crown',
-        label: 'Close-Up Crown',
-        src: solitaireCrownImg,
-        alt: 'Close-up of round brilliant diamond crown and hand-finished prong tips',
-        surface: 'cutout',
-      },
-      {
-        id: 'solitaire-setting',
-        label: 'Side Gallery',
-        src: solitaireSettingImg,
-        alt: 'Side elevation showing six-prong open light-return basket architecture',
-        surface: 'cutout',
-      },
-      {
-        id: 'solitaire-band',
-        label: 'Pavé Shank',
-        src: solitaireBandImg,
-        alt: 'Detail of micro-pavé shoulders along the ring band',
-        surface: 'cutout',
+        id: 'solitaire-basket-side',
+        label: 'Basket Profile',
+        src: '/images/products/solitaire-gallery.jpg',
+        alt: 'Three-quarter profile highlighting the open light-return cathedral prongs',
+        surface: 'editorial',
       },
     ],
     specRows: [
       { label: 'Centre Stone Cut', value: 'Round Brilliant (Natural VVS–EF)' },
-      { label: 'Gallery Architecture', value: 'Elevated Open Prong Basket + Pavé Shank' },
+      { label: 'Gallery Architecture', value: 'Elevated Six-Prong Basket + Pavé Shank' },
       { label: 'Metal Purity', value: '950 Platinum or BIS 750 18K Gold' },
-      { label: 'Certification', value: 'IGI Stone Dossier + Lalithaa V.A. Transparency' },
+      { label: 'Interactive Options', value: '360° 3D Viewer & Live Camera Ring Try-On' },
     ],
   },
   {
@@ -249,8 +250,20 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     longDescription:
       'Available with either an elongated oval centre stone in warm 18K yellow gold or a graceful pear cut in cool 950 platinum, bordered by a seamless collar of precision-calibrated melee diamonds.',
     specs: 'Choice of Oval 18K Yellow Gold Halo or Pear 950 Platinum Halo with scalloped pavé band.',
-    image: haloRingsHeroImg,
+    image: '/images/products/celestial-halo-pair.jpg',
     sectionId: 'shop-diamonds',
+    modelUrl: 'procedural://oval-gold-halo',
+    tryOnConfig: {
+      mode: 'ring',
+      modelUrl: 'procedural://oval-gold-halo',
+      intendedFinger: 'ring',
+      orientationCorrectionRad: [0, 0, 0],
+      scaleCalibration: 0.78,
+      dorsalOffsetFactor: 0.04,
+      localShankCenterOffsetY: 0,
+      localShankDiameter: 1.98,
+      fingerSegmentT: 0.48,
+    },
     metalOptions: ['18K Yellow Gold (Oval)', '950 Platinum (Pear)', '18K White Gold'],
     sizeLabel: 'Indian Ring Size',
     sizeOptions: ['Size 10', 'Size 12', 'Size 14', 'Size 16', 'Custom Concierge Sizing'],
@@ -259,17 +272,31 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       'French-cut under-beads reduce visible metal around the halo so the perimeter sparkles as one continuous ring of light.',
     gallery: [
       {
-        id: 'halo-pair',
-        label: 'Front Suite',
-        src: haloRingsHeroImg,
-        alt: 'Oval yellow-gold halo and pear platinum halo diamond engagement rings on champagne silk',
+        id: 'halo-suite',
+        label: 'Dual Suite',
+        src: '/images/products/celestial-halo-pair.jpg',
+        alt: '18K yellow gold oval halo ring beside a cool platinum pear halo diamond ring on champagne silk',
         surface: 'editorial',
       },
       {
-        id: 'halo-band',
-        label: 'Close-Up Pavé',
-        src: eleganceBandImg,
-        alt: '18K gold micro-pavé diamond ring band catching golden natural sunlight',
+        id: 'halo-oval-macro',
+        label: '18K Oval Halo',
+        src: '/images/products/celestial-halo-oval.jpg',
+        alt: 'Close-up of the 18K yellow gold oval halo solitaire with scalloped pavé collar',
+        surface: 'editorial',
+      },
+      {
+        id: 'halo-pear-macro',
+        label: 'Platinum Pear',
+        src: '/images/products/celestial-halo-pear.jpg',
+        alt: 'Close-up of the cool platinum pear-cut halo solitaire companion ring',
+        surface: 'editorial',
+      },
+      {
+        id: 'halo-side-view',
+        label: 'Side Elevation',
+        src: '/images/products/celestial-halo-side.jpg',
+        alt: 'Three-quarter profile showing cathedral shoulder pave and lifted oval halo gallery',
         surface: 'editorial',
       },
     ],
@@ -277,7 +304,7 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       { label: 'Silhouette Choice', value: 'Elongated Oval Halo or Teardrop Pear Halo' },
       { label: 'Halo Setting', value: 'Shared-Prong Micro-Pavé Collar' },
       { label: 'Diamond Grade', value: 'Natural VVS Clarity · E–F Color' },
-      { label: 'Customisation', value: 'Complimentary Engraving & First Sizing at Salon' },
+      { label: 'Interactive Options', value: '360° 3D Viewer & Live Camera Ring Try-On' },
     ],
   },
   {
@@ -292,10 +319,22 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     stoneShapeDisplay: 'Flush Round Brilliant',
     description: 'Satin-brushed 950 platinum band inset with a flush round brilliant diamond.',
     longDescription:
-      'Forged with a dense comfort-fit interior and soft satin exterior finish, holding a single tension-bezel round diamond level with the band profile for daily refinement.',
+      'Forged with a dense comfort-fit interior and soft satin exterior finish, holding a single tension-bezel round diamond level with the band profile for effortless daily refinement.',
     specs: 'Satin-finish 950 platinum court band with flush-set round brilliant diamond.',
-    image: platinumBandImg,
+    image: '/images/products/platinum-band-front.jpg',
     sectionId: 'shop-diamonds',
+    modelUrl: 'procedural://platinum-flush-band',
+    tryOnConfig: {
+      mode: 'ring',
+      modelUrl: 'procedural://platinum-flush-band',
+      intendedFinger: 'ring',
+      orientationCorrectionRad: [0, 0, 0],
+      scaleCalibration: 0.78,
+      dorsalOffsetFactor: 0.03,
+      localShankCenterOffsetY: 0,
+      localShankDiameter: 2.0,
+      fingerSegmentT: 0.48,
+    },
     metalOptions: ['950 Platinum (Brushed)', '18K White Gold', '18K Two-Tone'],
     sizeLabel: 'Indian Ring Size',
     sizeOptions: ['Size 14', 'Size 16', 'Size 18', 'Size 20', 'Custom Concierge Sizing'],
@@ -304,10 +343,24 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       'Inner comfort-court bevel allows effortless all-day wear while protecting the flush bezel edge.',
     gallery: [
       {
-        id: 'platinum-band-salon',
-        label: 'Front View',
-        src: platinumBandImg,
-        alt: 'Brushed 950 platinum band set with a single round diamond on travertine block',
+        id: 'platinum-band-hero',
+        label: 'Salon Hero',
+        src: '/images/products/platinum-band-front.jpg',
+        alt: 'Satin-brushed 950 platinum band set with a flush round diamond resting on sunlit travertine',
+        surface: 'editorial',
+      },
+      {
+        id: 'platinum-band-macro',
+        label: 'Satin Finish',
+        src: '/images/products/platinum-band-closeup.jpg',
+        alt: 'Macro study highlighting the brushed metal grain and precision bezel diamond',
+        surface: 'editorial',
+      },
+      {
+        id: 'platinum-band-profile',
+        label: 'Court Profile',
+        src: '/images/products/platinum-band-profile.jpg',
+        alt: 'Three-quarter studio profile revealing the comfort-court interior bevel',
         surface: 'editorial',
       },
     ],
@@ -315,7 +368,7 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       { label: 'Band Profile', value: '5.0 mm Comfort-Court Satin Finish' },
       { label: 'Centre Setting', value: 'Flush Bezel Round Brilliant Diamond' },
       { label: 'Metal Purity', value: 'PGI Certified 950 Platinum' },
-      { label: 'Engraving', value: 'Complimentary Inside-Band Date & Initials' },
+      { label: 'Interactive Options', value: '360° 3D Viewer & Live Camera Ring Try-On' },
     ],
   },
   {
@@ -328,7 +381,7 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     occasions: ['anniversary', 'wedding'],
     stoneShapes: ['pear', 'marquise', 'round'],
     stoneShapeDisplay: 'Pear Drops & Marquise Petals',
-    description: 'Grace in every detail.',
+    description: 'Articulated floral marquise clusters with pear-halo diamond drops.',
     longDescription:
       'Articulated four-petal marquise clusters suspend an elongated pear-cut diamond halo, engineered with triple-hinged links for effortless natural movement beside the jawline.',
     specs: 'Articulated floral diamond clusters suspending pear-shaped halo drop tiers.',
@@ -337,6 +390,13 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     featuredInAllOrder: 1,
     productRouteKey: 'earring',
     modelUrl: '/models/lalithaa-earring-open-gallery.glb',
+    tryOnConfig: {
+      mode: 'earrings',
+      modelUrl: '/models/lalithaa-earring-open-gallery.glb',
+      orientationCorrectionRad: [0, 0, 0],
+      scaleCalibration: 0.34,
+      dorsalOffsetFactor: 0.04,
+    },
     metalOptions: ['18K White Gold', '18K Yellow Gold', '950 Platinum'],
     sizeLabel: 'Drop Length & Backing',
     sizeOptions: ['Standard Bridal Drop (Bombay Screw)', 'Push-Lock Comfort Back'],
@@ -345,53 +405,39 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       'Every petal and drop tier sways independently on hand-burnished micro-jump rings so light catches each step.',
     gallery: [
       {
-        id: 'earring-silk',
-        label: 'Front Pair',
+        id: 'earring-silk-hero',
+        label: 'Pair Display',
         src: earringsStudioImg,
         alt: 'Pair of articulated floral diamond drop earrings resting on champagne silk',
         surface: 'editorial',
       },
       {
-        id: 'earring-editorial',
-        label: 'Close-Up Study',
-        src: earringsEditorialImg,
-        alt: 'Editorial close-up showing the floral diamond drop earring worn with the matching choker',
+        id: 'earring-worn-study',
+        label: 'On Model',
+        src: '/images/products/earrings-worn.jpg',
+        alt: 'Bridal portrait showing the floral diamond drop earring worn with jasmine blossoms',
         surface: 'editorial',
       },
       {
-        id: 'earring-cutout',
-        label: 'Silhouette',
-        src: earringsCutoutImg,
-        alt: 'Detailed front macro view of floral diamond cluster and pear drop earring',
-        surface: 'cutout',
+        id: 'earring-macro-detail',
+        label: 'Cluster Macro',
+        src: '/images/products/earrings-macro.jpg',
+        alt: 'Macro view of the marquise floral cluster stud and articulated pear-drop halo',
+        surface: 'editorial',
       },
       {
-        id: 'earring-front',
-        label: 'Studio Front',
-        src: '/images/earring-front.webp',
-        alt: 'Studio front angle render of the Diamond Drop Earring',
-        surface: 'charcoal',
-      },
-      {
-        id: 'earring-side',
-        label: 'Side Profile',
-        src: '/images/earring-side.webp',
-        alt: 'Studio side angle showing open gallery elevation of the Diamond Drop Earring',
-        surface: 'charcoal',
-      },
-      {
-        id: 'earring-back',
-        label: 'Open Back',
-        src: '/images/earring-back.webp',
-        alt: 'Studio reverse latticework view of the Diamond Drop Earring',
-        surface: 'charcoal',
+        id: 'earring-full-silhouette',
+        label: 'Drop Line',
+        src: '/images/products/earrings-silhouette.jpg',
+        alt: 'Vertical drop silhouette showing three articulated diamond tiers over warm silk',
+        surface: 'editorial',
       },
     ],
     specRows: [
       { label: 'Cut Assortment', value: 'Marquise Petals, Round Links & Pear Halo Drops' },
       { label: 'Articulation', value: 'Tri-Linked Free-Swing Drop Construction' },
       { label: 'Gallery Back', value: 'Open Honeycomb Filigree for Light Admission' },
-      { label: '3D Inspection', value: 'Interactive 360° WebGL View Available' },
+      { label: 'Interactive Options', value: '360° 3D Viewer & Camera Ear Try-On' },
     ],
   },
   {
@@ -404,7 +450,7 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     occasions: ['wedding', 'anniversary'],
     stoneShapes: ['pear', 'marquise', 'round'],
     stoneShapeDisplay: 'Pear Drop & Marquise Vines',
-    description: 'A statement of eternal elegance.',
+    description: 'Graduated botanical diamond choker anchored by a pear-halo drop.',
     longDescription:
       'Graduated floral diamond vines contour smoothly along the collarbone, culminating in a removable pear-halo drop centerpiece engineered for ceremonial poise and modern evening wear alike.',
     specs: 'Gracefully graduated floral diamond vines finishing in a pear-halo drop.',
@@ -413,6 +459,13 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     featuredInAllOrder: 2,
     productRouteKey: 'necklace',
     modelUrl: '/models/lalithaa-necklace-open-gallery.glb',
+    tryOnConfig: {
+      mode: 'necklace',
+      modelUrl: '/models/lalithaa-necklace-open-gallery.glb',
+      orientationCorrectionRad: [0, 0, 0],
+      scaleCalibration: 1.54,
+      dorsalOffsetFactor: 0.08,
+    },
     metalOptions: ['18K White Gold', '18K Yellow Gold', '18K Two-Tone'],
     sizeLabel: 'Collar Fit Length',
     sizeOptions: ['16" Bridal Collar (Adjustable Extender)', '17.5" Classic Draped Fit'],
@@ -421,46 +474,39 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       'Constructed from individually jointed botanical clusters so the collar drapes organically along the collarbone.',
     gallery: [
       {
-        id: 'necklace-silk',
-        label: 'Front Display',
+        id: 'necklace-silk-hero',
+        label: 'Collar Hero',
         src: necklaceStudioImg,
         alt: 'Heritage floral diamond necklace draped across sunlit champagne silk',
         surface: 'editorial',
       },
       {
-        id: 'necklace-cutout',
-        label: 'Close-Up',
-        src: necklaceCutoutImg,
-        alt: 'Detailed front view of graduated floral diamond choker necklace',
-        surface: 'cutout',
+        id: 'necklace-worn-portrait',
+        label: 'On Model',
+        src: '/images/products/heritage-necklace-worn.jpg',
+        alt: 'Floral diamond choker styled over a deep navy silk saree showing collar articulation',
+        surface: 'editorial',
       },
       {
-        id: 'necklace-front',
-        label: 'Studio Front',
-        src: '/images/necklace-front.webp',
-        alt: 'Studio front angle of Floral Diamond Choker',
-        surface: 'charcoal',
+        id: 'necklace-centre-macro',
+        label: 'Centrepiece',
+        src: '/images/products/heritage-necklace-closeup.jpg',
+        alt: 'Close-up of the graduated floral rosettes leading to the removable pear halo drop',
+        surface: 'editorial',
       },
       {
-        id: 'necklace-side',
-        label: 'Side Curve',
-        src: '/images/necklace-side.webp',
-        alt: 'Studio side view displaying supple articulated vine curve',
-        surface: 'charcoal',
-      },
-      {
-        id: 'necklace-back',
-        label: 'Back Clasp',
-        src: '/images/necklace-back.webp',
-        alt: 'Studio back view highlighting clasp and reverse openwork',
-        surface: 'charcoal',
+        id: 'necklace-studio-arc',
+        label: 'Full Arc',
+        src: '/images/products/heritage-necklace-silhouette.jpg',
+        alt: 'Symmetrical top-down collar profile staged on champagne studio light',
+        surface: 'editorial',
       },
     ],
     specRows: [
       { label: 'Motif Architecture', value: 'Graduated Floral Vines with Pear Halo Centre' },
       { label: 'Clasp Mechanism', value: 'Concealed Box Clasp with Dual Safety Catch' },
       { label: 'Diamond Quality', value: 'Individually Sorted VVS–EF Natural Stones' },
-      { label: '3D Inspection', value: 'Interactive 360° WebGL View Available' },
+      { label: 'Interactive Options', value: '360° 3D Viewer & Camera Collar Try-On' },
     ],
   },
   {
@@ -477,8 +523,16 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     longDescription:
       'Composed of graduated marquise and brilliant diamond clusters that trace the collarbone in fluid symmetry, centred around an articulated cluster rosette and suspended pear diamond drop.',
     specs: 'Graduated marquise leaf vines converging at a floral rosette and pear-cut solitaire drop.',
-    image: weddingNecklaceImg,
+    image: '/images/products/bridal-necklace-front.jpg',
     sectionId: 'shop-diamonds',
+    modelUrl: 'procedural://bridal-pear-necklace',
+    tryOnConfig: {
+      mode: 'necklace',
+      modelUrl: 'procedural://bridal-pear-necklace',
+      orientationCorrectionRad: [0, 0, 0],
+      scaleCalibration: 1.44,
+      dorsalOffsetFactor: 0.06,
+    },
     metalOptions: ['18K White Gold', '18K Yellow Gold', '950 Platinum'],
     sizeLabel: 'Collar Fit Length',
     sizeOptions: ['16.5" Wedding Collar', '18" Draped Reception Fit'],
@@ -487,10 +541,24 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       'Multi-pivot micro-hinges let each leaf segment contour evenly across movement without bunching.',
     gallery: [
       {
-        id: 'bridal-pear-salon',
-        label: 'Salon View',
-        src: weddingNecklaceImg,
+        id: 'bridal-pear-front',
+        label: 'Salon Hero',
+        src: '/images/products/bridal-necklace-front.jpg',
         alt: 'Bridal diamond necklace with marquise leaf motifs and pear solitaire drop on travertine',
+        surface: 'editorial',
+      },
+      {
+        id: 'bridal-pear-closeup',
+        label: 'Rosette Macro',
+        src: '/images/products/bridal-necklace-closeup.jpg',
+        alt: 'Macro focus on the floral diamond rosette and swinging teardrop solitaire diamond',
+        surface: 'editorial',
+      },
+      {
+        id: 'bridal-pear-drape',
+        label: '3D Collar Arc',
+        src: '/images/products/bridal-necklace-drape.jpg',
+        alt: 'Three-quarter architectural view of the articulated bridal diamond collar',
         surface: 'editorial',
       },
     ],
@@ -498,7 +566,7 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       { label: 'Drop Centrepiece', value: 'Articulated Teardrop Pear Solitaire' },
       { label: 'Leaf Cluster Work', value: 'Hand-Matched Marquise & Round Brilliants' },
       { label: 'Metal Purity', value: 'BIS 750 Hallmarked 18K Gold or Platinum' },
-      { label: 'Salon Care', value: 'Complimentary Wedding-Day Polish & Fit Check' },
+      { label: 'Interactive Options', value: '360° 3D Viewer & Camera Collar Try-On' },
     ],
   },
   {
@@ -515,9 +583,16 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     longDescription:
       'Born as an atelier pencil study, this sculptural five-petal pendant pairs luminous 18K yellow gold open-petals with a freely suspended pear-shaped diamond drop at its base.',
     specs: 'Five open-petal 18K yellow gold botanical mount with suspended pear-cut diamond drop.',
-    image: pendantFinishedImg,
-    isCutout: true,
+    image: '/images/products/pendant-studio-hero.jpg',
     sectionId: 'shop-diamonds',
+    modelUrl: 'procedural://five-petal-pendant',
+    tryOnConfig: {
+      mode: 'necklace',
+      modelUrl: 'procedural://five-petal-pendant',
+      orientationCorrectionRad: [0, 0, 0],
+      scaleCalibration: 0.94,
+      dorsalOffsetFactor: 0.05,
+    },
     metalOptions: ['18K Yellow Gold', '18K Rose Gold'],
     sizeLabel: 'Chain Styling',
     sizeOptions: ['Pendant Only', 'With 18" 18K Box Chain'],
@@ -526,11 +601,11 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       'Open-cut inner petals keep the silhouette feather-light while hand-beaded rims intensify diamond reflection.',
     gallery: [
       {
-        id: 'pendant-finished',
-        label: 'Front Piece',
-        src: pendantFinishedImg,
-        alt: 'Finished five-petal 18K gold and diamond floral pendant with pear drop',
-        surface: 'cutout',
+        id: 'pendant-finished-studio',
+        label: 'Studio Hero',
+        src: '/images/products/pendant-studio-hero.jpg',
+        alt: 'Finished five-petal 18K yellow gold and diamond floral pendant staged on warm champagne silk',
+        surface: 'editorial',
       },
       {
         id: 'pendant-setting',
@@ -558,7 +633,7 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       { label: 'Origin Process', value: 'Sketch → Hand-Carved Frame → Micro-Prong Set' },
       { label: 'Drop Element', value: 'Bezel & Three-Prong Articulated Pear Diamond' },
       { label: 'Metal Purity', value: 'BIS Hallmarked 18K Warm Yellow Gold' },
-      { label: 'Pairing', value: 'Accepts up to 2.2mm Box or Cable Chains' },
+      { label: 'Interactive Options', value: '360° 3D Viewer & Camera Neck Try-On' },
     ],
   },
   {
@@ -571,13 +646,22 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
     occasions: ['anniversary', 'wedding'],
     stoneShapes: ['round'],
     stoneShapeDisplay: 'Graduated Round Brilliants',
-    description: 'Continuous brilliance along a fluid articulation.',
+    description: 'Continuous brilliance along a fluid four-prong articulated line.',
     longDescription:
       'An unbroken ribbon of closely color-matched round brilliant natural diamonds, individually hinged in low four-prong baskets that drape seamlessly around the wrist without twisting.',
     specs: 'Individually matched round brilliant diamonds set in a flexible four-prong line.',
-    image: tennisBraceletImg,
-    isCutout: true,
+    image: '/images/products/tennis-bracelet-hero.jpg',
     sectionId: 'shop-diamonds',
+    modelUrl: 'procedural://tennis-bracelet',
+    tryOnConfig: {
+      mode: 'bracelet',
+      modelUrl: 'procedural://tennis-bracelet',
+      orientationCorrectionRad: [0, 0, 0],
+      scaleCalibration: 0.8,
+      dorsalOffsetFactor: 0.03,
+      localShankCenterOffsetY: 0,
+      localShankDiameter: 2.12,
+    },
     metalOptions: ['18K White Gold', '950 Platinum', '18K Yellow Gold'],
     sizeLabel: 'Wrist Fit Length',
     sizeOptions: ['6.5 inches (Petite)', '7.0 inches (Standard)', '7.5 inches (Custom Fit)'],
@@ -586,18 +670,32 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       'Balanced low-center-of-gravity links ensure every facet remains oriented upward even during active wear.',
     gallery: [
       {
-        id: 'bracelet-profile',
-        label: 'Front Profile',
-        src: tennisBraceletImg,
-        alt: 'Classic diamond tennis bracelet featuring flexible four-prong articulated links',
-        surface: 'cutout',
+        id: 'bracelet-silk-hero',
+        label: 'Salon Hero',
+        src: '/images/products/tennis-bracelet-hero.jpg',
+        alt: 'Classic diamond tennis bracelet with continuous four-prong round links on champagne silk',
+        surface: 'editorial',
+      },
+      {
+        id: 'bracelet-clasp-closeup',
+        label: 'Clasp & Links',
+        src: '/images/products/tennis-bracelet-closeup.jpg',
+        alt: 'Macro view showing the dual-safety box clasp and precision matched diamond settings',
+        surface: 'editorial',
+      },
+      {
+        id: 'bracelet-profile-view',
+        label: '3D Basket Profile',
+        src: '/images/products/tennis-bracelet-profile.jpg',
+        alt: 'Angled studio view displaying low-profile open link baskets',
+        surface: 'editorial',
       },
     ],
     specRows: [
       { label: 'Diamond Matching', value: 'Precision Calibrated VVS–EF Round Brilliants' },
       { label: 'Setting Style', value: 'Low-Profile Four-Prong Articulated Links' },
       { label: 'Security Clasp', value: 'Push-Tongue Box Clasp + Dual Figure-Eight Locks' },
-      { label: 'Service Guarantee', value: 'Complimentary Ultrasonic Cleaning & Prong Check' },
+      { label: 'Interactive Options', value: '360° 3D Viewer & Camera Wrist Try-On' },
     ],
   },
 ];

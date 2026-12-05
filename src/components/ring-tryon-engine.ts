@@ -1,11 +1,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { FaceLandmarker, FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 import type { RingTryOnConfig } from '../data/diamondCatalog';
 import {
+  createProceduralJewelleryGroup,
+  getProceduralPreset,
+} from './procedural-jewellery';
+import {
+  FacePoseSmoother,
   PoseSmoother,
+  solveFaceJewelleryFromLandmarks,
   solveRingTransformFromLandmarks,
+  solveWristBraceletTransformFromLandmarks,
   type HandLandmarkPoint,
 } from './ring-tryon-pose';
 
@@ -16,6 +23,7 @@ export interface RingTryOnSessionOptions {
   canvasHostEl: HTMLElement;
   config: RingTryOnConfig;
   initialFacingMode: 'user' | 'environment';
+  abortSignal?: AbortSignal;
   onStatusChange: (status: TryOnTrackingStatus) => void;
   onCameraMeta?: (meta: { isMirrored: boolean; canFlip: boolean }) => void;
   onError: (err: { code: 'permission-denied' | 'unavailable' | 'tracker-failed'; message: string }) => void;
@@ -52,6 +60,7 @@ export async function startRingTryOnSession(
   let disposed = false;
   let stream: MediaStream | null = null;
   let handLandmarker: HandLandmarker | null = null;
+  let faceLandmarker: FaceLandmarker | null = null;
   let rafId: number | null = null;
   let resizeObserver: ResizeObserver | null = null;
 
@@ -59,14 +68,18 @@ export async function startRingTryOnSession(
   let environment: THREE.WebGLRenderTarget | null = null;
   const customMaterials: THREE.Material[] = [];
   const createdGeometries: THREE.BufferGeometry[] = [];
-  let ringModelRoot: THREE.Object3D | null = null;
+  const loadedModelRoots: THREE.Object3D[] = [];
 
-  const smoother = new PoseSmoother();
-  let lastVideoTime = -1;
+  const poseSmoother = new PoseSmoother();
+  const faceSmoother = new FacePoseSmoother();
+  let lastDetectAt = 0;
+  let lastDetectTs = 0;
   let lastFrameNow = performance.now();
   let lastReportedStatus: TryOnTrackingStatus = 'initializing';
-  let hadHandEver = false;
+  let hadTargetEver = false;
   let missedFrames = 0;
+
+  const isFaceMode = config.mode === 'earrings' || config.mode === 'necklace';
 
   const setStatus = (next: TryOnTrackingStatus) => {
     if (disposed || next === lastReportedStatus) return;
@@ -99,6 +112,8 @@ export async function startRingTryOnSession(
   };
 
   const openCameraStream = async (targetFacing: 'user' | 'environment') => {
+    if (disposed || opts.abortSignal?.aborted) return;
+
     if (!navigator.mediaDevices?.getUserMedia) {
       throw Object.assign(new Error('Camera API not supported on this browser.'), {
         name: 'NotFoundError',
@@ -116,23 +131,43 @@ export async function startRingTryOnSession(
       },
     });
 
-    if (disposed) {
+    if (disposed || opts.abortSignal?.aborted) {
       for (const t of nextStream.getTracks()) t.stop();
       return;
     }
 
     stream = nextStream;
     videoEl.srcObject = nextStream;
-    await videoEl.play();
+    await new Promise<void>((resolve) => {
+      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+        resolve();
+        return;
+      }
+      const onLoaded = () => {
+        videoEl.removeEventListener('loadeddata', onLoaded);
+        resolve();
+      };
+      videoEl.addEventListener('loadeddata', onLoaded, { once: true });
+      window.setTimeout(resolve, 800);
+    });
+    if (disposed || opts.abortSignal?.aborted) {
+      stopStream();
+      return;
+    }
+    await videoEl.play().catch(() => {});
 
     const canFlip = await detectFlipSupport();
+    if (disposed || opts.abortSignal?.aborted) {
+      stopStream();
+      return;
+    }
     onCameraMeta?.({
       isMirrored: targetFacing === 'user',
       canFlip,
     });
   };
 
-  // Build transparent WebGL scene with depth-masking finger occluder + ring assembly
+  // Transparent WebGL Overlay Scene
   const scene = new THREE.Scene();
   const fovDeg = 38;
   const cameraZ = 2.0;
@@ -151,85 +186,118 @@ export async function startRingTryOnSession(
     renderer.domElement.style.height = '100%';
     canvasHostEl.replaceChildren(renderer.domElement);
   } catch (err) {
-    console.error('[RingTryOn] WebGL init error:', err);
+    console.error('[TryOn] WebGL init error:', err);
     onError({
       code: 'tracker-failed',
-      message: 'WebGL is unavailable for rendering the ring preview.',
+      message: 'WebGL is unavailable for rendering the jewellery preview.',
     });
-    return { flipCamera: async () => {}, dispose: stopStream };
+    return { flipCamera: async () => {}, dispose: () => {} };
   }
 
-  const room = new RoomEnvironment();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  environment = pmrem.fromScene(room, 0.03);
-  scene.environment = environment.texture;
-  room.dispose();
-  pmrem.dispose();
+  // Calibrated Studio Environment & Directional Lights
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    environment = pmrem.fromScene(room, 0.03);
+    scene.environment = environment.texture;
+    room.dispose();
+    pmrem.dispose();
+  } catch {
+    // Fallback gracefully to direct lights
+  }
 
-  const keyLight = new THREE.DirectionalLight('#FFF6E8', 1.8);
+  const keyLight = new THREE.DirectionalLight('#FFF5E2', 1.7);
   keyLight.position.set(-2.5, 4.5, 4);
-  const fillLight = new THREE.DirectionalLight('#EEF4FF', 1.1);
+  const fillLight = new THREE.DirectionalLight('#EEF4FF', 1.0);
   fillLight.position.set(3.5, 1.5, 4);
-  const rimLight = new THREE.DirectionalLight('#FFFFFF', 1.9);
-  rimLight.position.set(0.5, 4.0, -3.5);
+  const rimLight = new THREE.DirectionalLight('#FFFFFF', 1.75);
+  rimLight.position.set(0, 3.5, -3.5);
   scene.add(keyLight, fillLight, rimLight);
 
-  // Master node aligned at the base of the ring finger
-  const trackedPivot = new THREE.Group();
-  trackedPivot.visible = false;
-  scene.add(trackedPivot);
-
-  // Inner depth-only cylinder simulating the finger core along Z-axis so back of band occludes behind finger
-  const occluderGeo = new THREE.CylinderGeometry(
-    config.localShankDiameter * 0.42,
-    config.localShankDiameter * 0.45,
-    config.localShankDiameter * 2.8,
-    24
-  );
-  occluderGeo.rotateX(Math.PI * 0.5);
+  // Depth-only invisible occluders (renderOrder = 1)
   const occluderMat = new THREE.MeshBasicMaterial({
     colorWrite: false,
     depthWrite: true,
     depthTest: true,
   });
-  const fingerOccluder = new THREE.Mesh(occluderGeo, occluderMat);
-  fingerOccluder.renderOrder = 1;
-  createdGeometries.push(occluderGeo);
   customMaterials.push(occluderMat);
-  trackedPivot.add(fingerOccluder);
 
-  // Offset inner container centering shank ring loop around (0, 0, 0)
-  const ringOffsetGroup = new THREE.Group();
-  ringOffsetGroup.position.set(0, -config.localShankCenterOffsetY, 0);
-  trackedPivot.add(ringOffsetGroup);
+  // A. Hand / Wrist Tracked Pivot & Core Cylinder Occluder
+  const handPivot = new THREE.Group();
+  handPivot.visible = false;
+  scene.add(handPivot);
 
+  const coreCylinderGeo = new THREE.CylinderGeometry(
+    config.mode === 'bracelet' ? 0.85 : 0.72,
+    config.mode === 'bracelet' ? 0.94 : 0.76,
+    1.0,
+    28
+  );
+  coreCylinderGeo.rotateX(Math.PI / 2);
+  createdGeometries.push(coreCylinderGeo);
+
+  const handOccluderMesh = new THREE.Mesh(coreCylinderGeo, occluderMat);
+  handOccluderMesh.renderOrder = 1;
+  handPivot.add(handOccluderMesh);
+
+  const handJewelOffsetGroup = new THREE.Group();
+  handJewelOffsetGroup.position.set(0, -(config.localShankCenterOffsetY ?? 0), 0);
+  handPivot.add(handJewelOffsetGroup);
+
+  // B. Face / Ear / Neck Tracked Pivots & Head/Neck Occluders
+  const faceHeadOccluderPivot = new THREE.Group();
+  faceHeadOccluderPivot.visible = false;
+  scene.add(faceHeadOccluderPivot);
+
+  const sphereGeo = new THREE.SphereGeometry(1, 28, 22);
+  createdGeometries.push(sphereGeo);
+  const headOccluderMesh = new THREE.Mesh(sphereGeo, occluderMat);
+  headOccluderMesh.renderOrder = 1;
+  faceHeadOccluderPivot.add(headOccluderMesh);
+
+  const leftEarPivot = new THREE.Group();
+  const rightEarPivot = new THREE.Group();
+  const necklacePivot = new THREE.Group();
+  leftEarPivot.visible = false;
+  rightEarPivot.visible = false;
+  necklacePivot.visible = false;
+  scene.add(leftEarPivot, rightEarPivot, necklacePivot);
+
+  // Crisp high-scintillation crystal material tuned for real-time webcam overlay (avoids slow double transmission pass over skin)
   const diamondMaterial = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#EDF4FF'),
-    attenuationColor: new THREE.Color('#DDEEFF'),
-    attenuationDistance: 1.9,
-    metalness: 0.0,
-    roughness: 0.02,
-    transmission: 0.88,
-    ior: 2.417,
-    thickness: 0.8,
-    dispersion: 4.8,
+    color: new THREE.Color('#E2EDFF'),
+    metalness: 0.14,
+    roughness: 0.04,
     reflectivity: 1.0,
+    ior: 2.417,
     clearcoat: 1.0,
     clearcoatRoughness: 0.02,
-    specularIntensity: 1.85,
+    specularIntensity: 2.0,
     specularColor: new THREE.Color('#FFFFFF'),
-    envMapIntensity: 2.7,
+    iridescence: 0.38,
+    iridescenceIOR: 1.45,
+    envMapIntensity: 3.2,
     flatShading: true,
     side: THREE.DoubleSide,
   });
 
   const platinumMaterial = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#E3E8F0'),
+    color: new THREE.Color('#E0E5EE'),
     metalness: 0.94,
-    roughness: 0.12,
+    roughness: 0.13,
     clearcoat: 0.25,
     clearcoatRoughness: 0.1,
     envMapIntensity: 1.65,
+    side: THREE.DoubleSide,
+  });
+
+  const brushedPlatinumMaterial = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#D5DBE4'),
+    metalness: 0.94,
+    roughness: 0.33,
+    clearcoat: 0.1,
+    clearcoatRoughness: 0.28,
+    envMapIntensity: 1.45,
     side: THREE.DoubleSide,
   });
 
@@ -242,7 +310,7 @@ export async function startRingTryOnSession(
     envMapIntensity: 1.55,
     side: THREE.DoubleSide,
   });
-  customMaterials.push(diamondMaterial, platinumMaterial, goldMaterial);
+  customMaterials.push(diamondMaterial, platinumMaterial, brushedPlatinumMaterial, goldMaterial);
 
   const syncCanvasSize = () => {
     if (disposed || !renderer) return;
@@ -259,6 +327,7 @@ export async function startRingTryOnSession(
   const cleanupAll = () => {
     if (disposed) return;
     disposed = true;
+    opts.abortSignal?.removeEventListener('abort', cleanupAll);
 
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
@@ -275,11 +344,17 @@ export async function startRingTryOnSession(
     }
     handLandmarker = null;
 
-    if (ringModelRoot) {
-      ringModelRoot.traverse((obj) => {
+    try {
+      faceLandmarker?.close();
+    } catch {
+      // Ignore MediaPipe close warnings
+    }
+    faceLandmarker = null;
+
+    for (const root of loadedModelRoots) {
+      root.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
-          const mesh = obj as THREE.Mesh;
-          mesh.geometry?.dispose();
+          (obj as THREE.Mesh).geometry?.dispose();
         }
       });
     }
@@ -296,79 +371,189 @@ export async function startRingTryOnSession(
   try {
     setStatus('initializing');
 
-    const loadModel = new Promise<THREE.Object3D>((resolve, reject) => {
-      new GLTFLoader().load(
-        config.modelUrl,
-        ({ scene: gltfScene }) => resolve(gltfScene),
-        undefined,
-        reject
-      );
-    });
+    if (opts.abortSignal?.aborted) {
+      cleanupAll();
+      return { flipCamera: async () => {}, dispose: cleanupAll };
+    }
+    opts.abortSignal?.addEventListener('abort', cleanupAll, { once: true });
 
-    const initLandmarker = async (): Promise<HandLandmarker> => {
-      const vision = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+    const loadJewelModel = async (): Promise<{ object: THREE.Object3D; isProcedural: boolean }> => {
+      const preset = getProceduralPreset(config.modelUrl);
+      if (preset) {
+        const group = createProceduralJewelleryGroup(preset, {
+          diamond: diamondMaterial,
+          gold: goldMaterial,
+          platinum: platinumMaterial,
+          brushedPlatinum: brushedPlatinumMaterial,
+        });
+        return { object: group, isProcedural: true };
+      }
+
+      const gltf = await new Promise<{ scene: THREE.Object3D }>((resolve, reject) => {
+        new GLTFLoader().load(config.modelUrl, resolve, undefined, reject);
+      });
+      return { object: gltf.scene, isProcedural: false };
+    };
+
+    const detectPreferCpuDelegate = (): boolean => {
       try {
-        return await HandLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: '/mediapipe/hand_landmarker.task',
-            delegate: 'GPU',
-          },
-          runningMode: 'VIDEO',
-          numHands: 1,
-          minHandDetectionConfidence: 0.5,
-          minHandPresenceConfidence: 0.5,
-          minTrackingConfidence: 0.45,
-        });
+        const gl = renderer?.getContext();
+        const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
+        const rendererStr = dbg
+          ? String(gl?.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? '')
+          : String(gl?.getParameter(gl.RENDERER) ?? '');
+        return /swiftshader|llvmpipe|software|mesa/i.test(rendererStr);
       } catch {
-        return await HandLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: '/mediapipe/hand_landmarker.task',
-            delegate: 'CPU',
-          },
-          runningMode: 'VIDEO',
-          numHands: 1,
-          minHandDetectionConfidence: 0.5,
-          minHandPresenceConfidence: 0.5,
-          minTrackingConfidence: 0.45,
-        });
+        return false;
       }
     };
 
-    // Open camera explicitly when user invokes Try-On alongside loading GLB + MediaPipe
-    const [gltfScene, landmarker] = await Promise.all([
-      loadModel,
+    const initLandmarker = async () => {
+      const vision = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+      const primaryDelegate: 'GPU' | 'CPU' = detectPreferCpuDelegate() ? 'CPU' : 'GPU';
+      const secondaryDelegate: 'GPU' | 'CPU' = primaryDelegate === 'GPU' ? 'CPU' : 'GPU';
+
+      if (isFaceMode) {
+        try {
+          return {
+            face: await FaceLandmarker.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath: '/mediapipe/face_landmarker.task',
+                delegate: primaryDelegate,
+              },
+              runningMode: 'VIDEO',
+              numFaces: 1,
+              minFaceDetectionConfidence: 0.4,
+              minFacePresenceConfidence: 0.4,
+              minTrackingConfidence: 0.4,
+            }),
+            hand: null,
+          };
+        } catch {
+          return {
+            face: await FaceLandmarker.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath: '/mediapipe/face_landmarker.task',
+                delegate: secondaryDelegate,
+              },
+              runningMode: 'VIDEO',
+              numFaces: 1,
+              minFaceDetectionConfidence: 0.4,
+              minFacePresenceConfidence: 0.4,
+              minTrackingConfidence: 0.4,
+            }),
+            hand: null,
+          };
+        }
+      }
+
+      try {
+        return {
+          hand: await HandLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: '/mediapipe/hand_landmarker.task',
+              delegate: primaryDelegate,
+            },
+            runningMode: 'VIDEO',
+            numHands: 1,
+            minHandDetectionConfidence: 0.5,
+            minHandPresenceConfidence: 0.5,
+            minTrackingConfidence: 0.45,
+          }),
+          face: null,
+        };
+      } catch {
+        return {
+          hand: await HandLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: '/mediapipe/hand_landmarker.task',
+              delegate: secondaryDelegate,
+            },
+            runningMode: 'VIDEO',
+            numHands: 1,
+            minHandDetectionConfidence: 0.5,
+            minHandPresenceConfidence: 0.5,
+            minTrackingConfidence: 0.45,
+          }),
+          face: null,
+        };
+      }
+    };
+
+    const [{ object: jewelScene, isProcedural }, trackers] = await Promise.all([
+      loadJewelModel(),
       initLandmarker(),
       openCameraStream(facingMode),
     ]);
 
     if (disposed) {
       try {
-        landmarker.close();
+        trackers.hand?.close();
+        trackers.face?.close();
       } catch {
         // noop
       }
       return { flipCamera: async () => {}, dispose: cleanupAll };
     }
 
-    handLandmarker = landmarker;
+    handLandmarker = trackers.hand;
+    faceLandmarker = trackers.face;
 
-    ringModelRoot = gltfScene;
-    ringModelRoot.traverse((obj) => {
-      if (!(obj as THREE.Mesh).isMesh) return;
-      const mesh = obj as THREE.Mesh;
-      mesh.renderOrder = 2;
-      const origMats = ([] as THREE.Material[]).concat(mesh.material);
-      const mapped = origMats.map((m) =>
-        isDiamondMaterial(m, mesh.name)
-          ? diamondMaterial
-          : isPlatinumMaterial(m, mesh.name)
-            ? platinumMaterial
-            : goldMaterial
-      );
-      mesh.material = Array.isArray(mesh.material) ? mapped : mapped[0];
-      for (const m of origMats) m?.dispose?.();
-    });
-    ringOffsetGroup.add(ringModelRoot);
+    const styleAndOrderJewel = (root: THREE.Object3D) => {
+      root.traverse((obj) => {
+        if (!(obj as THREE.Mesh).isMesh) return;
+        const mesh = obj as THREE.Mesh;
+        mesh.renderOrder = 2;
+        if (!isProcedural) {
+          const origMats = ([] as THREE.Material[]).concat(mesh.material);
+          const mapped = origMats.map((m) =>
+            isDiamondMaterial(m, mesh.name)
+              ? diamondMaterial
+              : isPlatinumMaterial(m, mesh.name)
+                ? platinumMaterial
+                : goldMaterial
+          );
+          mesh.material = Array.isArray(mesh.material) ? mapped : mapped[0];
+          for (const m of origMats) m?.dispose?.();
+        }
+      });
+    };
+
+    styleAndOrderJewel(jewelScene);
+    loadedModelRoots.push(jewelScene);
+
+    // Prepare modality-specific asset centering & reference dimensions
+    let assetSpanScalar = 1.0;
+
+    if (config.mode === 'earrings') {
+      jewelScene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(jewelScene);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      assetSpanScalar = Math.max(size.y, 0.25);
+
+      const normalizeEarring = (instance: THREE.Object3D) => {
+        instance.position.set(-center.x, -(box.max.y - size.y * 0.1), -center.z);
+        return instance;
+      };
+
+      const cloneRight = jewelScene.clone(true);
+      loadedModelRoots.push(cloneRight);
+      leftEarPivot.add(normalizeEarring(jewelScene));
+      rightEarPivot.add(normalizeEarring(cloneRight));
+    } else if (config.mode === 'necklace') {
+      jewelScene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(jewelScene);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      assetSpanScalar = Math.max(size.x, 0.5);
+
+      // Center the collar loop at (0,0,0) so the inner ring aligns naturally around the neck column
+      jewelScene.position.set(-center.x, -center.y, -center.z);
+      necklacePivot.add(jewelScene);
+    } else {
+      handJewelOffsetGroup.add(jewelScene);
+    }
 
     setStatus('ready-no-hand');
 
@@ -377,40 +562,134 @@ export async function startRingTryOnSession(
       const dt = (now - lastFrameNow) / 1000;
       lastFrameNow = now;
 
-      if (handLandmarker && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
-        if (videoEl.currentTime !== lastVideoTime) {
-          lastVideoTime = videoEl.currentTime;
-          const result = handLandmarker.detectForVideo(videoEl, now);
+      if (
+        !videoEl.paused &&
+        !videoEl.ended &&
+        videoEl.readyState >= 2 &&
+        videoEl.videoWidth > 0 &&
+        now - lastDetectAt >= 32
+      ) {
+        lastDetectAt = now;
+        lastDetectTs = Math.max(lastDetectTs + 1, Math.round(now));
+
+        const viewportMetrics = {
+          containerWidth: Math.max(canvasHostEl.clientWidth, 1),
+          containerHeight: Math.max(canvasHostEl.clientHeight, 1),
+          videoWidth: videoEl.videoWidth,
+          videoHeight: videoEl.videoHeight,
+          fovDeg,
+          cameraZ,
+          isMirrored: facingMode === 'user',
+        };
+
+        if (isFaceMode && faceLandmarker) {
+          const result = faceLandmarker.detectForVideo(videoEl, lastDetectTs);
+          const lms = result.faceLandmarks?.[0] as HandLandmarkPoint[] | undefined;
+
+          if (lms && lms.length >= 460) {
+            const solved = solveFaceJewelleryFromLandmarks(
+              lms,
+              config.mode as 'earrings' | 'necklace',
+              viewportMetrics
+            );
+
+            if (solved) {
+              missedFrames = 0;
+              hadTargetEver = true;
+              const smooth = faceSmoother.update(solved, dt);
+
+              if (config.mode === 'earrings') {
+                const earScale = THREE.MathUtils.clamp(
+                  (smooth.faceSpanWorld * config.scaleCalibration) / assetSpanScalar,
+                  0.015,
+                  0.5
+                );
+                leftEarPivot.position.copy(smooth.leftEarPosition);
+                leftEarPivot.quaternion.copy(smooth.quaternion);
+                leftEarPivot.scale.setScalar(earScale);
+                leftEarPivot.visible = smooth.leftEarVisible;
+
+                rightEarPivot.position.copy(smooth.rightEarPosition);
+                rightEarPivot.quaternion.copy(smooth.quaternion);
+                rightEarPivot.scale.setScalar(earScale);
+                rightEarPivot.visible = smooth.rightEarVisible;
+
+                faceHeadOccluderPivot.position.copy(smooth.headCenter);
+                faceHeadOccluderPivot.quaternion.copy(smooth.quaternion);
+                headOccluderMesh.scale.set(smooth.headRadiusX, smooth.headRadiusY, smooth.headRadiusZ);
+                faceHeadOccluderPivot.visible = true;
+              } else {
+                const neckScale = THREE.MathUtils.clamp(
+                  (smooth.faceSpanWorld * config.scaleCalibration) / assetSpanScalar,
+                  0.02,
+                  0.85
+                );
+                necklacePivot.position.copy(smooth.necklacePosition);
+                necklacePivot.quaternion.copy(smooth.clavicleQuaternion);
+                necklacePivot.scale.setScalar(neckScale);
+                necklacePivot.visible = true;
+
+                faceHeadOccluderPivot.position.copy(smooth.neckCenter);
+                faceHeadOccluderPivot.quaternion.copy(smooth.clavicleQuaternion);
+                headOccluderMesh.scale.set(
+                  smooth.neckRadius,
+                  smooth.faceSpanWorld * 0.48,
+                  smooth.neckRadius
+                );
+                faceHeadOccluderPivot.visible = true;
+              }
+              setStatus('tracking');
+            } else {
+              missedFrames += 1;
+            }
+          } else {
+            missedFrames += 1;
+          }
+
+          if (missedFrames >= 2) {
+            leftEarPivot.visible = false;
+            rightEarPivot.visible = false;
+            necklacePivot.visible = false;
+            faceHeadOccluderPivot.visible = false;
+            faceSmoother.reset();
+            setStatus(hadTargetEver ? 'lost' : 'ready-no-hand');
+          }
+        } else if (handLandmarker) {
+          const result = handLandmarker.detectForVideo(videoEl, lastDetectTs);
           const landmarks = result.landmarks?.[0] as HandLandmarkPoint[] | undefined;
           const worldLms = result.worldLandmarks?.[0] as HandLandmarkPoint[] | undefined;
 
           if (landmarks && landmarks.length >= 21) {
-            const solved = solveRingTransformFromLandmarks(landmarks, worldLms, config, {
-              containerWidth: Math.max(canvasHostEl.clientWidth, 1),
-              containerHeight: Math.max(canvasHostEl.clientHeight, 1),
-              videoWidth: videoEl.videoWidth,
-              videoHeight: videoEl.videoHeight,
-              fovDeg,
-              cameraZ,
-              isMirrored: facingMode === 'user',
-            });
+            const solved =
+              config.mode === 'bracelet'
+                ? solveWristBraceletTransformFromLandmarks(landmarks, worldLms, config, viewportMetrics)
+                : solveRingTransformFromLandmarks(landmarks, worldLms, config, viewportMetrics);
 
             if (solved) {
               missedFrames = 0;
-              hadHandEver = true;
-              const smoothPose = smoother.update(solved, dt);
-              trackedPivot.position.copy(smoothPose.position);
-              trackedPivot.quaternion.copy(smoothPose.quaternion);
-              trackedPivot.scale.setScalar(smoothPose.scale);
-              trackedPivot.visible = true;
+              hadTargetEver = true;
+              const smoothPose = poseSmoother.update(solved, dt);
+              handPivot.position.copy(smoothPose.position);
+              handPivot.quaternion.copy(smoothPose.quaternion);
+              handPivot.scale.setScalar(smoothPose.scale);
+              handPivot.visible = true;
+
+              const diam = config.localShankDiameter ?? 2.0;
+              handOccluderMesh.scale.set(
+                config.mode === 'bracelet' ? 1.0 : 1.0,
+                config.mode === 'bracelet' ? 0.86 : 1.0,
+                config.mode === 'bracelet'
+                  ? diam * 1.15
+                  : THREE.MathUtils.clamp(smoothPose.fingerLengthRatio * diam * 0.9, 1.4, 4.4)
+              );
               setStatus('tracking');
             }
           } else {
             missedFrames += 1;
-            if (missedFrames >= 3) {
-              trackedPivot.visible = false;
-              smoother.reset();
-              setStatus(hadHandEver ? 'lost' : 'ready-no-hand');
+            if (missedFrames >= 2) {
+              handPivot.visible = false;
+              poseSmoother.reset();
+              setStatus(hadTargetEver ? 'lost' : 'ready-no-hand');
             }
           }
         }
@@ -435,7 +714,7 @@ export async function startRingTryOnSession(
     onError({
       code: isPermissionError ? 'permission-denied' : 'unavailable',
       message: isPermissionError
-        ? 'Camera access was denied. Enable camera permissions or inspect the ring in interactive 3D.'
+        ? 'Camera access was denied. Enable camera permissions or inspect this piece in interactive 3D.'
         : 'No compatible live camera is currently available on this device.',
     });
   }
@@ -445,12 +724,20 @@ export async function startRingTryOnSession(
       if (disposed) return;
       const nextFacing = facingMode === 'user' ? 'environment' : 'user';
       try {
-        smoother.reset();
-        trackedPivot.visible = false;
+        poseSmoother.reset();
+        faceSmoother.reset();
+        handPivot.visible = false;
+        leftEarPivot.visible = false;
+        rightEarPivot.visible = false;
+        necklacePivot.visible = false;
+        faceHeadOccluderPivot.visible = false;
+        missedFrames = 0;
+        hadTargetEver = false;
+        lastDetectAt = 0;
         facingMode = nextFacing;
+        setStatus('ready-no-hand');
         await openCameraStream(nextFacing);
       } catch {
-        // Revert to prior facing mode if flip is unsupported
         facingMode = nextFacing === 'user' ? 'environment' : 'user';
         try {
           await openCameraStream(facingMode);

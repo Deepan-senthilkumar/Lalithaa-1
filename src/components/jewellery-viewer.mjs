@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {
+  createProceduralJewelleryGroup,
+  getProceduralPreset,
+} from './procedural-jewellery';
 
 function disposeModel(model, sharedMaterials = []) {
   const sharedSet = new Set(sharedMaterials);
@@ -213,17 +217,27 @@ export function mountJewelleryViewer(container, url, onReady, onError) {
     side: THREE.DoubleSide,
   });
 
-  customMaterials.push(diamondMaterial, goldMaterial, platinumMaterial);
+  // Satin-brushed 950 platinum for architectural bands
+  const brushedPlatinumMaterial = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#D5DBE4'),
+    metalness: 0.94,
+    roughness: 0.33,
+    clearcoat: 0.1,
+    clearcoatRoughness: 0.28,
+    envMapIntensity: 1.45,
+    side: THREE.DoubleSide,
+  });
 
-  new GLTFLoader().load(
-    url,
-    ({ scene: jewel }) => {
-      if (disposed) {
-        disposeModel(jewel, customMaterials);
-        return;
-      }
+  customMaterials.push(diamondMaterial, goldMaterial, platinumMaterial, brushedPlatinumMaterial);
 
-      model = jewel;
+  const presentModel = (jewel, isProcedural = false) => {
+    if (disposed) {
+      disposeModel(jewel, customMaterials);
+      return;
+    }
+
+    model = jewel;
+    if (!isProcedural) {
       model.traverse((object) => {
         if (!object.isMesh) return;
         const origMats = [].concat(object.material);
@@ -239,41 +253,56 @@ export function mountJewelleryViewer(container, url, onReady, onError) {
           orig?.dispose?.();
         }
       });
-
-      model.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const sphere = bounds.getBoundingSphere(new THREE.Sphere());
-      const radius = Math.max(sphere.radius, 0.001);
-
-      model.position.sub(sphere.center);
-      model.updateMatrixWorld(true);
-      scene.add(model);
-
-      resize();
-      const verticalFov = THREE.MathUtils.degToRad(camera.fov);
-      const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * camera.aspect);
-      const halfAngle = Math.max(Math.min(verticalFov, horizontalFov) / 2, 0.05);
-      const viewDistance = (radius / Math.sin(halfAngle)) * 1.15;
-
-      camera.position.set(viewDistance * 0.12, viewDistance * 0.08, viewDistance);
-      controls.target.set(0, 0, 0);
-      controls.minDistance = viewDistance * 0.55;
-      controls.maxDistance = viewDistance * 2.5;
-      controls.update();
-      controls.saveState();
-      render();
-
-      // Signal ready only after the first 3D frame is drawn and scheduled for presentation
-      requestAnimationFrame(() => {
-        if (!disposed) onReady?.();
-      });
-    },
-    undefined,
-    (err) => {
-      console.error('[3D Viewer] Failed to load GLB model:', url, err);
-      if (!disposed) onError?.();
     }
-  );
+
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+    const radius = Math.max(sphere.radius, 0.001);
+
+    model.position.sub(sphere.center);
+    model.updateMatrixWorld(true);
+    scene.add(model);
+
+    resize();
+    const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * camera.aspect);
+    const halfAngle = Math.max(Math.min(verticalFov, horizontalFov) / 2, 0.05);
+    const viewDistance = (radius / Math.sin(halfAngle)) * 1.15;
+
+    camera.position.set(viewDistance * 0.12, viewDistance * 0.08, viewDistance);
+    controls.target.set(0, 0, 0);
+    controls.minDistance = viewDistance * 0.55;
+    controls.maxDistance = viewDistance * 2.5;
+    controls.update();
+    controls.saveState();
+    render();
+
+    requestAnimationFrame(() => {
+      if (!disposed) onReady?.();
+    });
+  };
+
+  const proceduralPreset = getProceduralPreset(url);
+  if (proceduralPreset) {
+    const group = createProceduralJewelleryGroup(proceduralPreset, {
+      diamond: diamondMaterial,
+      gold: goldMaterial,
+      platinum: platinumMaterial,
+      brushedPlatinum: brushedPlatinumMaterial,
+    });
+    presentModel(group, true);
+  } else {
+    new GLTFLoader().load(
+      url,
+      ({ scene: jewel }) => presentModel(jewel, false),
+      undefined,
+      (err) => {
+        console.error('[3D Viewer] Failed to load GLB model:', url, err);
+        if (!disposed) onError?.();
+      }
+    );
+  }
 
   const cleanup = () => {
     disposed = true;
