@@ -379,8 +379,8 @@ export function CollectionPage({
                   data-catalog-card={item.id}
                   className="group rounded-[3px] border border-[#E2D4BF] hover:border-[#C29C63] bg-[#FFFDF8] overflow-hidden shadow-[0_8px_24px_rgba(14,27,56,0.04)] transition-colors flex flex-col"
                 >
-                  {/* Clean Unobstructed 4:3 Image Frame */}
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EFE3CF]">
+                  {/* Clean Unobstructed 1:1 Image Frame with object-contain */}
+                  <div className="relative aspect-square w-full overflow-hidden bg-[#FBF9F4] border-b border-[#EDE2D0] p-2.5 sm:p-4">
                     <a
                       href={`/products/${item.slug}`}
                       onClick={(e) => {
@@ -389,14 +389,14 @@ export function CollectionPage({
                         handleViewDetails(item);
                       }}
                       aria-label={`View ${item.title} details`}
-                      className="w-full h-full block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38]"
+                      className="w-full h-full flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38]"
                     >
                       <img
                         src={item.image}
                         alt={item.title}
                         loading="eager"
                         decoding="sync"
-                        className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+                        className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.02]"
                       />
                     </a>
 
@@ -408,7 +408,7 @@ export function CollectionPage({
                       aria-label={
                         isSaved ? `Remove ${item.title} from wishlist` : `Save ${item.title} to wishlist`
                       }
-                      className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-8 h-8 rounded-full bg-[#FFFDF8]/92 hover:bg-[#FFFDF8] border border-[#DFD2C0] flex items-center justify-center shadow-xs cursor-pointer transition-colors"
+                      className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-[#FFFDF8]/95 hover:bg-[#FFFDF8] border border-[#DFD2C0] flex items-center justify-center shadow-xs cursor-pointer transition-colors"
                     >
                       <Heart
                         className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
@@ -419,12 +419,12 @@ export function CollectionPage({
                     </button>
                   </div>
 
-                  {/* Card Details, Interactive Capability Indicators & Price */}
+                  {/* Card Details, Authentic Metadata & Price */}
                   <div className="p-3.5 sm:p-5 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-sans-clean text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.16em] text-[#8A6836] font-medium truncate">
-                          {item.stoneShapeDisplay}
+                          {item.productCode} · {item.defaultMetal}
                         </p>
                         <div className="hidden sm:flex items-center gap-1.5 shrink-0 text-[10px] font-sans-clean text-[#6E5E4F]">
                           {item.modelUrl && (

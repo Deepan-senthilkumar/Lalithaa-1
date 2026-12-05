@@ -147,11 +147,11 @@ export function App() {
   });
 
   const [enquiryInterest, setEnquiryInterest] = useState<string | undefined>(undefined);
-  const [wishlistIds, setWishlistIds] = useState<string[]>(['solitaire-ring']);
+  const [wishlistIds, setWishlistIds] = useState<string[]>(['diamond-ring-24']);
   const [bagIds, setBagIds] = useState<string[]>([]);
   const [recentIds, setRecentIds] = useState<string[]>([
-    'pear-halo-engagement-ring',
-    'floral-diamond-earrings',
+    'diamond-ring-6',
+    'rose-gold-diamond-stud-2',
   ]);
 
   useEffect(() => {
@@ -236,7 +236,7 @@ export function App() {
   const navigateToProduct = (key: HeroProductKey) => {
     const item = getCatalogItemBySlugOrKey(key);
     if (item) {
-      navigateToProductDetail(item, true);
+      navigateToProductDetail(item, Boolean(item.modelUrl));
     }
   };
 

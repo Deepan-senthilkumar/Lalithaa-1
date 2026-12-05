@@ -151,21 +151,11 @@ export function HeaderUtilityModals({
         <div className="pt-4 overflow-y-auto flex-1 space-y-4">
           {activeDialog === 'quickview' && (
             <div className="space-y-4">
-              <div
-                className={`relative w-full aspect-[3/2] rounded-xl overflow-hidden border border-[#E5DAC8] ${
-                  quickViewItem.isCutout
-                    ? 'bg-gradient-to-br from-[#F2E3CF] via-[#E9D1B3] to-[#E2C39D] flex items-center justify-center p-6'
-                    : 'bg-[#E9DBC9]'
-                }`}
-              >
+              <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-[#E5DAC8] bg-[#FBF9F4] flex items-center justify-center p-4">
                 <img
                   src={quickViewItem.image}
                   alt={quickViewItem.title}
-                  className={
-                    quickViewItem.isCutout
-                      ? 'w-full h-full object-contain drop-shadow-[0_14px_18px_rgba(62,36,14,0.28)]'
-                      : 'w-full h-full object-cover object-center'
-                  }
+                  className="w-full h-full object-contain"
                 />
               </div>
 
@@ -204,7 +194,7 @@ export function HeaderUtilityModals({
                   <span>{wishlistIds.includes(quickViewItem.id) ? 'Saved' : 'Wishlist'}</span>
                 </button>
 
-                {quickViewItem.productRouteKey && onOpenProductRoute && (
+                {quickViewItem.modelUrl && quickViewItem.productRouteKey && onOpenProductRoute && (
                   <button
                     type="button"
                     onClick={() => {
