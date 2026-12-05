@@ -27,6 +27,7 @@ import {
   type ProductSpecificationRow,
   type TryOnModality,
 } from '../data/diamondCatalog';
+import { ProductCard } from './ProductCard';
 
 const LazyRingTryOnModal = lazy(() =>
   import('./RingTryOnModal').then((m) => ({ default: m.RingTryOnModal }))
@@ -499,13 +500,13 @@ export function JewelleryProductPage({
                 }}
                 onTouchStart={handleGalleryTouchStart}
                 onTouchEnd={handleGalleryTouchEnd}
-                className="relative aspect-square w-full rounded-[4px] border border-[#E4D6C0] bg-[#FBF9F4] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38] group"
+                className="relative aspect-square w-full rounded-[6px] border border-[#DFD2C0] bg-[#0D0E12] overflow-hidden shadow-[0_10px_28px_rgba(14,27,56,0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38] group"
               >
                 <button
                   type="button"
                   onClick={() => setLightboxOpen(true)}
                   aria-label={`Open full-screen view of ${displayedPhoto.alt}`}
-                  className="w-full h-full p-3 sm:p-5 lg:p-6 flex items-center justify-center cursor-zoom-in focus-visible:outline-none"
+                  className="w-full h-full p-0 flex items-center justify-center cursor-zoom-in focus-visible:outline-none"
                 >
                   <img
                     key={currentLoadKey}
@@ -523,12 +524,12 @@ export function JewelleryProductPage({
                   />
                 </button>
 
-                {/* Subtle Zoom Trigger */}
+                {/* Subtle Studio Zoom Trigger */}
                 <button
                   type="button"
                   onClick={() => setLightboxOpen(true)}
                   aria-label="Enlarge photograph"
-                  className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-[#FFFDF8]/95 hover:bg-[#FFFDF8] border border-[#DFD2C0] text-[#0E1B38] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                  className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-[#0B1221]/75 hover:bg-[#0E1B38] backdrop-blur-xs border border-[#E6C792]/45 text-[#FAF5EC] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
                 >
                   <ZoomIn className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -540,7 +541,7 @@ export function JewelleryProductPage({
                       type="button"
                       onClick={handlePrevMedia}
                       aria-label="Previous product view"
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#FFFDF8]/95 hover:bg-[#FFFDF8] border border-[#DFD2C0] text-[#0E1B38] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0B1221]/75 hover:bg-[#0E1B38] backdrop-blur-xs border border-[#E6C792]/45 text-[#FAF5EC] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -548,13 +549,13 @@ export function JewelleryProductPage({
                       type="button"
                       onClick={handleNextMedia}
                       aria-label="Next product view"
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#FFFDF8]/95 hover:bg-[#FFFDF8] border border-[#DFD2C0] text-[#0E1B38] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0B1221]/75 hover:bg-[#0E1B38] backdrop-blur-xs border border-[#E6C792]/45 text-[#FAF5EC] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
                     >
                       <ChevronRight className="w-4 h-4" aria-hidden="true" />
                     </button>
-                    <div className="pointer-events-none absolute bottom-3.5 left-3.5 px-3 py-1 rounded-[2px] bg-[#FFFDF8]/95 border border-[#DFD2C0] text-[11px] font-sans-clean text-[#0E1B38]">
+                    <div className="pointer-events-none absolute bottom-3.5 left-3.5 px-3 py-1 rounded-[3px] bg-[#0B1221]/80 backdrop-blur-xs border border-[#E6C792]/40 text-[11px] font-sans-clean text-[#FAF5EC]">
                       <span>{displayedPhoto.label}</span>
-                      <span className="mx-1.5 text-[#C8B8A2]" aria-hidden="true">
+                      <span className="mx-1.5 text-[#C8A265]" aria-hidden="true">
                         ·
                       </span>
                       <span>
@@ -622,9 +623,9 @@ export function JewelleryProductPage({
                       className={`group flex flex-col items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38] rounded-[3px]`}
                     >
                       <span
-                        className={`w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-[3px] bg-[#FBF9F4] p-1.5 flex items-center justify-center transition-all ${
+                        className={`w-[76px] h-[76px] sm:w-[84px] sm:h-[84px] rounded-[4px] bg-[#0D0E12] overflow-hidden flex items-center justify-center transition-all ${
                           active
-                            ? 'border-[1.5px] border-[#0E1B38] shadow-xs'
+                            ? 'ring-2 ring-[#0E1B38] border border-[#C8A265]'
                             : 'border border-[#DFD2C0] group-hover:border-[#8A6836]'
                         }`}
                       >
@@ -1068,68 +1069,15 @@ export function JewelleryProductPage({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-7">
             {relatedItems.map((rel) => (
-              <article
+              <ProductCard
                 key={rel.id}
-                className="group rounded-[4px] border border-[#E4D6C0] hover:border-[#B8925A] bg-[#FFFDF8] overflow-hidden transition-colors flex flex-col"
-              >
-                <a
-                  href={`/products/${rel.slug}`}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                    e.preventDefault();
-                    onSelectProduct?.(rel);
-                  }}
-                  aria-label={`View ${rel.title}`}
-                  className="aspect-square w-full bg-[#FBF9F4] border-b border-[#EAE0CE] p-4 flex items-center justify-center overflow-hidden"
-                >
-                  <img
-                    src={rel.image}
-                    alt={rel.title}
-                    loading="lazy"
-                    className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                </a>
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <p className="font-sans-clean text-[10px] uppercase tracking-[0.16em] text-[#8A6836] font-medium">
-                      {rel.productCode} · {rel.defaultMetal}
-                    </p>
-                    <h3 className="mt-1 font-serif text-[20px] leading-snug text-[#0E1B38]">
-                      <a
-                        href={`/products/${rel.slug}`}
-                        onClick={(e) => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          onSelectProduct?.(rel);
-                        }}
-                        className="hover:text-[#7D5B2B] transition-colors"
-                      >
-                        {rel.title}
-                      </a>
-                    </h3>
-                    <p className="mt-1 font-sans-clean text-[12px] text-[#5E5247] line-clamp-1">
-                      {rel.specs}
-                    </p>
-                  </div>
-                  <div className="mt-3 pt-2.5 border-t border-[#EDE2D0] flex items-center justify-between text-[12px] font-sans-clean">
-                    <span className="text-[#5E5247] font-medium">
-                      {rel.price ?? 'Enquire for price'}
-                    </span>
-                    <a
-                      href={`/products/${rel.slug}`}
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        onSelectProduct?.(rel);
-                      }}
-                      className="text-[#0E1B38] font-medium inline-flex items-center gap-1 hover:text-[#7D5B2B]"
-                    >
-                      <span>View</span>
-                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                    </a>
-                  </div>
-                </div>
-              </article>
+                item={rel}
+                isSaved={wishlistIds.includes(rel.id)}
+                onToggleWishlist={onToggleWishlist}
+                onSelect={(nextItem) => onSelectProduct?.(nextItem)}
+                headingLevel="h3"
+                ctaLabel="View Piece"
+              />
             ))}
           </div>
         </section>
@@ -1166,7 +1114,7 @@ export function JewelleryProductPage({
               </button>
             </div>
 
-            <div className="relative mt-4 aspect-square sm:aspect-[4/3] w-full bg-[#FAF5EB] rounded-[3px] flex items-center justify-center p-4">
+            <div className="relative mt-4 aspect-square max-w-[600px] mx-auto w-full bg-[#0D0E12] rounded-[4px] overflow-hidden border border-[#DFD2C0] flex items-center justify-center">
               <img
                 src={displayedPhoto.src}
                 alt={displayedPhoto.alt}
@@ -1178,7 +1126,7 @@ export function JewelleryProductPage({
                     type="button"
                     onClick={handlePrevMedia}
                     aria-label="Previous photo"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#FFFDF8] border border-[#DFD2C0] text-[#0E1B38] flex items-center justify-center shadow-xs cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0B1221]/80 hover:bg-[#0E1B38] border border-[#E6C792]/45 text-[#FAF5EC] flex items-center justify-center shadow-xs cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -1186,7 +1134,7 @@ export function JewelleryProductPage({
                     type="button"
                     onClick={handleNextMedia}
                     aria-label="Next photo"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#FFFDF8] border border-[#DFD2C0] text-[#0E1B38] flex items-center justify-center shadow-xs cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0B1221]/80 hover:bg-[#0E1B38] border border-[#E6C792]/45 text-[#FAF5EC] flex items-center justify-center shadow-xs cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   </button>

@@ -151,7 +151,7 @@ export function HeaderUtilityModals({
         <div className="pt-4 overflow-y-auto flex-1 space-y-4">
           {activeDialog === 'quickview' && (
             <div className="space-y-4">
-              <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-[#E5DAC8] bg-[#FBF9F4] flex items-center justify-center p-4">
+              <div className="relative w-full aspect-square max-w-[340px] mx-auto rounded-lg overflow-hidden border border-[#DFD2C0] bg-[#0D0E12] flex items-center justify-center">
                 <img
                   src={quickViewItem.image}
                   alt={quickViewItem.title}
@@ -243,11 +243,7 @@ export function HeaderUtilityModals({
                         <img
                           src={item.image}
                           alt=""
-                          className={`w-12 h-12 rounded-md border border-[#E5DAC8] ${
-                            item.isCutout
-                              ? 'object-contain bg-white p-1'
-                              : 'object-cover'
-                          }`}
+                          className="w-12 h-12 rounded-md border border-[#DFD2C0] bg-[#0D0E12] object-contain shrink-0"
                         />
                         <div>
                           <p className="font-serif text-[17px] text-[#141A3D]">{item.title}</p>
@@ -308,9 +304,7 @@ export function HeaderUtilityModals({
                       <img
                         src={item.image}
                         alt=""
-                        className={`w-12 h-12 rounded-lg ${
-                          item.isCutout ? 'object-contain bg-[#FAF6EE] p-1' : 'object-cover'
-                        }`}
+                        className="w-12 h-12 rounded-lg border border-[#DFD2C0] bg-[#0D0E12] object-contain shrink-0"
                       />
                       <div>
                         <p className="font-serif text-[17px] text-[#141A3D]">{item.title}</p>

@@ -1,9 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight,
-  Box,
-  Camera,
-  Heart,
   Phone,
   Search,
   Sparkles,
@@ -17,6 +13,7 @@ import {
   type DiamondShapeFilter,
   type HeroProductKey,
 } from '../data/diamondCatalog';
+import { ProductCard } from './ProductCard';
 
 interface CollectionPageProps {
   wishlistIds: string[];
@@ -367,130 +364,19 @@ export function CollectionPage({
             </div>
           </div>
         ) : (
-          /* Uniform Product Grid: 2 Columns Mobile, 3 Columns Desktop, Consistent Card Proportions */
+          /* Uniform Product Grid: Shared Common ProductCard with Full 1:1 Studio View */
           <div className="mt-7 sm:mt-8 grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6 lg:gap-7">
-            {visibleItems.map((item) => {
-              const isSaved = wishlistIds.includes(item.id);
-              const displayPrice = item.price ?? 'Enquire for price';
-
-              return (
-                <article
-                  key={item.id}
-                  data-catalog-card={item.id}
-                  className="group rounded-[3px] border border-[#E2D4BF] hover:border-[#C29C63] bg-[#FFFDF8] overflow-hidden shadow-[0_8px_24px_rgba(14,27,56,0.04)] transition-colors flex flex-col"
-                >
-                  {/* Clean Unobstructed 1:1 Image Frame with object-contain */}
-                  <div className="relative aspect-square w-full overflow-hidden bg-[#FBF9F4] border-b border-[#EDE2D0] p-2.5 sm:p-4">
-                    <a
-                      href={`/products/${item.slug}`}
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        handleViewDetails(item);
-                      }}
-                      aria-label={`View ${item.title} details`}
-                      className="w-full h-full flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38]"
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        loading="eager"
-                        decoding="sync"
-                        className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.02]"
-                      />
-                    </a>
-
-                    {/* Top-Right Wishlist Button */}
-                    <button
-                      type="button"
-                      onClick={() => onToggleWishlist(item.id)}
-                      aria-pressed={isSaved}
-                      aria-label={
-                        isSaved ? `Remove ${item.title} from wishlist` : `Save ${item.title} to wishlist`
-                      }
-                      className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-[#FFFDF8]/95 hover:bg-[#FFFDF8] border border-[#DFD2C0] flex items-center justify-center shadow-xs cursor-pointer transition-colors"
-                    >
-                      <Heart
-                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
-                          isSaved ? 'fill-[#8B2635] text-[#8B2635]' : 'text-[#0E1B38]'
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-
-                  {/* Card Details, Authentic Metadata & Price */}
-                  <div className="p-3.5 sm:p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-sans-clean text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.16em] text-[#8A6836] font-medium truncate">
-                          {item.productCode} · {item.defaultMetal}
-                        </p>
-                        <div className="hidden sm:flex items-center gap-1.5 shrink-0 text-[10px] font-sans-clean text-[#6E5E4F]">
-                          {item.modelUrl && (
-                            <button
-                              type="button"
-                              onClick={() => handleViewDetails(item, true)}
-                              title="Inspect in 3D"
-                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] border border-[#E2D4BF] hover:border-[#0E1B38] text-[#0E1B38] cursor-pointer transition-colors"
-                            >
-                              <Box className="w-2.5 h-2.5 text-[#8A6836]" aria-hidden="true" />
-                              <span>3D</span>
-                            </button>
-                          )}
-                          {item.tryOnConfig && (
-                            <span
-                              title="Live camera try-on supported"
-                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] border border-[#DFC9A4] bg-[#F7EEDC] text-[#6E5020]"
-                            >
-                              <Camera className="w-2.5 h-2.5" aria-hidden="true" />
-                              <span>Try-On</span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <h2 className="mt-1 font-serif text-[18px] sm:text-[23px] leading-[1.16] text-[#0E1B38]">
-                        <a
-                          href={`/products/${item.slug}`}
-                          onClick={(e) => {
-                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                            e.preventDefault();
-                            handleViewDetails(item);
-                          }}
-                          className="hover:text-[#7D5B2B] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38] rounded-xs"
-                        >
-                          {item.title}
-                        </a>
-                      </h2>
-
-                      <p className="mt-1.5 hidden sm:block font-sans-clean text-[13px] text-[#28334A]/85 leading-relaxed line-clamp-2">
-                        {item.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3.5 border-t border-[#ECE2D0] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <span className="font-sans-clean text-[11.5px] sm:text-[12.5px] font-medium text-[#5E5247]">
-                        {displayPrice}
-                      </span>
-
-                      <a
-                        href={`/products/${item.slug}`}
-                        onClick={(e) => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          handleViewDetails(item);
-                        }}
-                        className="inline-flex items-center gap-1.5 text-[12px] sm:text-[12.5px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] transition-colors"
-                      >
-                        <span>View Details</span>
-                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {visibleItems.map((item) => (
+              <ProductCard
+                key={item.id}
+                item={item}
+                isSaved={wishlistIds.includes(item.id)}
+                onToggleWishlist={onToggleWishlist}
+                onSelect={(selectedItem) => handleViewDetails(selectedItem)}
+                headingLevel="h2"
+                ctaLabel="View Details"
+              />
+            ))}
           </div>
         )}
 
