@@ -80,6 +80,7 @@ export interface DiamondCatalogItem {
   modelUrl?: string;
   tryOnConfig?: JewelleryTryOnConfig;
   metalOptions: string[];
+  metalImages?: Record<string, string>;
   sizeLabel: string;
   sizeOptions: string[];
   /** Present only when catalogue provides an explicit price */
@@ -122,6 +123,11 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       fingerSegmentT: 0.48,
     },
     metalOptions: ['950 Platinum', '18K White Gold', '18K Yellow Gold'],
+    metalImages: {
+      '950 Platinum': '/images/products/pear-halo-front.jpg',
+      '18K White Gold': '/images/products/variants/pear-halo-engagement-ring__18k-white-gold.jpg',
+      '18K Yellow Gold': '/images/products/variants/pear-halo-engagement-ring__18k-yellow-gold.jpg',
+    },
     sizeLabel: 'Indian Ring Size',
     sizeOptions: ['Size 10', 'Size 12', 'Size 14', 'Size 16', 'Custom Concierge Sizing'],
     certification: 'IGI Certified · Natural VVS–EF · BIS Hallmarked',
@@ -194,6 +200,11 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       fingerSegmentT: 0.48,
     },
     metalOptions: ['950 Platinum', '18K Yellow Gold', '18K Rose Gold'],
+    metalImages: {
+      '950 Platinum': '/images/categories/solitaire-ring-studio.png',
+      '18K Yellow Gold': '/images/products/variants/solitaire-ring__18k-yellow-gold.jpg',
+      '18K Rose Gold': '/images/products/variants/solitaire-ring__18k-rose-gold.jpg',
+    },
     sizeLabel: 'Indian Ring Size',
     sizeOptions: ['Size 10', 'Size 12', 'Size 14', 'Size 16', 'Custom Concierge Sizing'],
     certification: 'IGI Certified · Natural VVS–EF · BIS Hallmarked',
@@ -265,6 +276,11 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       fingerSegmentT: 0.48,
     },
     metalOptions: ['18K Yellow Gold (Oval)', '950 Platinum (Pear)', '18K White Gold'],
+    metalImages: {
+      '18K Yellow Gold (Oval)': '/images/products/celestial-halo-oval.jpg',
+      '950 Platinum (Pear)': '/images/products/celestial-halo-pear.jpg',
+      '18K White Gold': '/images/products/variants/halo-engagement-rings__18k-white-gold.jpg',
+    },
     sizeLabel: 'Indian Ring Size',
     sizeOptions: ['Size 10', 'Size 12', 'Size 14', 'Size 16', 'Custom Concierge Sizing'],
     certification: 'IGI & SGL Dual Verified · Zero Hidden V.A.',
@@ -336,6 +352,11 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       fingerSegmentT: 0.48,
     },
     metalOptions: ['950 Platinum (Brushed)', '18K White Gold', '18K Two-Tone'],
+    metalImages: {
+      '950 Platinum (Brushed)': '/images/products/platinum-band-front.jpg',
+      '18K White Gold': '/images/products/variants/platinum-solitaire-band__18k-white-gold.jpg',
+      '18K Two-Tone': '/images/products/variants/platinum-solitaire-band__18k-two-tone.jpg',
+    },
     sizeLabel: 'Indian Ring Size',
     sizeOptions: ['Size 14', 'Size 16', 'Size 18', 'Size 20', 'Custom Concierge Sizing'],
     certification: 'PGI Platinum Hallmarked · IGI Natural Diamond',
@@ -398,6 +419,11 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       dorsalOffsetFactor: 0.04,
     },
     metalOptions: ['18K White Gold', '18K Yellow Gold', '950 Platinum'],
+    metalImages: {
+      '18K White Gold': '/images/categories/floral-earrings-studio.png',
+      '18K Yellow Gold': '/images/products/variants/floral-diamond-earrings__18k-yellow-gold.jpg',
+      '950 Platinum': '/images/products/variants/floral-diamond-earrings__950-platinum.jpg',
+    },
     sizeLabel: 'Drop Length & Backing',
     sizeOptions: ['Standard Bridal Drop (Bombay Screw)', 'Push-Lock Comfort Back'],
     certification: 'IGI Certified · Natural VVS–EF · BIS Hallmarked',
@@ -467,6 +493,11 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       dorsalOffsetFactor: 0.08,
     },
     metalOptions: ['18K White Gold', '18K Yellow Gold', '18K Two-Tone'],
+    metalImages: {
+      '18K White Gold': '/images/categories/heritage-necklace-studio.png',
+      '18K Yellow Gold': '/images/products/variants/heritage-diamond-necklace__18k-yellow-gold.jpg',
+      '18K Two-Tone': '/images/products/variants/heritage-diamond-necklace__18k-two-tone.jpg',
+    },
     sizeLabel: 'Collar Fit Length',
     sizeOptions: ['16" Bridal Collar (Adjustable Extender)', '17.5" Classic Draped Fit'],
     certification: 'IGI Certified Suite · BIS Hallmarked 18K Gold',
@@ -534,6 +565,11 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       dorsalOffsetFactor: 0.06,
     },
     metalOptions: ['18K White Gold', '18K Yellow Gold', '950 Platinum'],
+    metalImages: {
+      '18K White Gold': '/images/products/bridal-necklace-front.jpg',
+      '18K Yellow Gold': '/images/products/variants/bridal-pear-drop-necklace__18k-yellow-gold.jpg',
+      '950 Platinum': '/images/products/variants/bridal-pear-drop-necklace__950-platinum.jpg',
+    },
     sizeLabel: 'Collar Fit Length',
     sizeOptions: ['16.5" Wedding Collar', '18" Draped Reception Fit'],
     certification: 'IGI Certified Bridal Suite · BIS Hallmarked',
@@ -594,6 +630,10 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       dorsalOffsetFactor: 0.05,
     },
     metalOptions: ['18K Yellow Gold', '18K Rose Gold'],
+    metalImages: {
+      '18K Yellow Gold': '/images/products/pendant-studio-hero.jpg',
+      '18K Rose Gold': '/images/products/variants/five-petal-diamond-pendant__18k-rose-gold.jpg',
+    },
     sizeLabel: 'Chain Styling',
     sizeOptions: ['Pendant Only', 'With 18" 18K Box Chain'],
     certification: 'IGI Certified · BIS 750 Hallmarked 18K Gold',
@@ -663,6 +703,11 @@ export const SITE_CATALOG_ENTRIES: DiamondCatalogItem[] = [
       localShankDiameter: 2.12,
     },
     metalOptions: ['18K White Gold', '950 Platinum', '18K Yellow Gold'],
+    metalImages: {
+      '18K White Gold': '/images/products/tennis-bracelet-hero.jpg',
+      '950 Platinum': '/images/products/variants/diamond-tennis-bracelet__950-platinum.jpg',
+      '18K Yellow Gold': '/images/products/variants/diamond-tennis-bracelet__18k-yellow-gold.jpg',
+    },
     sizeLabel: 'Wrist Fit Length',
     sizeOptions: ['6.5 inches (Petite)', '7.0 inches (Standard)', '7.5 inches (Custom Fit)'],
     certification: 'IGI Certified · Color/Cut Uniformity Sorted',

@@ -127,7 +127,8 @@ export function solveRingTransformFromLandmarks(
   }
 
   const avgKnuckleSpan = (spanA + spanB) * 0.5;
-  const estimatedFingerDiameter = avgKnuckleSpan * 0.72 + phalanxWorldLen * 0.12;
+  // Knuckle separation stays stable across curled vs flat hand postures
+  const estimatedFingerDiameter = avgKnuckleSpan * 0.84;
   const targetOuterDiameter = estimatedFingerDiameter * config.scaleCalibration;
   const localDiam = Math.max(config.localShankDiameter ?? 2.0, 0.1);
   const scale = THREE.MathUtils.clamp(targetOuterDiameter / localDiam, 0.015, 0.55);

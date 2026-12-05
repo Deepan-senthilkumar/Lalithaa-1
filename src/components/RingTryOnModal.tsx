@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, CameraOff, RefreshCw, X } from 'lucide-react';
+import { Box, CameraOff, Minus, Plus, RefreshCw, X } from 'lucide-react';
 import type { DiamondCatalogItem, TryOnModality } from '../data/diamondCatalog';
 import type {
   RingTryOnSessionHandle,
@@ -8,6 +8,8 @@ import type {
 
 interface RingTryOnModalProps {
   product: DiamondCatalogItem;
+  selectedMetal?: string;
+  onSelectMetal?: (metal: string) => void;
   onClose: () => void;
   onOpen3DViewer: () => void;
 }
@@ -52,8 +54,18 @@ const MODAL_COPY: Record<
   },
 };
 
+function swatchFill(metalLabel: string): string {
+  const m = metalLabel.toLowerCase();
+  if (m.includes('rose')) return '#DFA18F';
+  if (m.includes('two-tone')) return 'linear-gradient(135deg, #E3E8F0 50%, #DEB059 50%)';
+  if (m.includes('yellow') || (m.includes('gold') && !m.includes('white'))) return '#DEB059';
+  return '#E3E8F0';
+}
+
 export function RingTryOnModal({
   product,
+  selectedMetal,
+  onSelectMetal,
   onClose,
   onOpen3DViewer,
 }: RingTryOnModalProps) {
@@ -66,10 +78,24 @@ export function RingTryOnModal({
   const [status, setStatus] = useState<TryOnTrackingStatus>('initializing');
   const [isMirrored, setIsMirrored] = useState(true);
   const [canFlipCamera, setCanFlipCamera] = useState(false);
+  const [activeMetal, setActiveMetal] = useState<string>(
+    selectedMetal ?? product.metalOptions[0] ?? '950 Platinum'
+  );
+  const [activeFinger, setActiveFinger] = useState<'ring' | 'middle' | 'index'>(
+    tryOnConfig?.intendedFinger ?? 'ring'
+  );
+  const [fitScale, setFitScale] = useState(1.0);
   const [cameraError, setCameraError] = useState<{
     code: 'permission-denied' | 'unavailable' | 'tracker-failed';
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (selectedMetal) {
+      setActiveMetal(selectedMetal);
+      sessionRef.current?.setMetalFinish(selectedMetal);
+    }
+  }, [selectedMetal]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -95,7 +121,6 @@ export function RingTryOnModal({
     const isLikelyMobile =
       typeof window !== 'undefined' &&
       (window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 768);
-    // Face jewelry defaults naturally to selfie camera; hand jewelry on phones defaults to rear camera
     const initialFacingMode: 'user' | 'environment' =
       tryOnConfig.mode === 'earrings' || tryOnConfig.mode === 'necklace'
         ? 'user'
@@ -111,6 +136,7 @@ export function RingTryOnModal({
           canvasHostEl,
           config: tryOnConfig,
           initialFacingMode,
+          initialMetalFinish: activeMetal,
           abortSignal: controller.signal,
           onStatusChange: (next) => {
             if (!cancelled) setStatus(next);
@@ -133,6 +159,9 @@ export function RingTryOnModal({
           return;
         }
         sessionRef.current = handle;
+        handle.setScaleMultiplier(fitScale);
+        handle.setIntendedFinger(activeFinger);
+        if (activeMetal) handle.setMetalFinish(activeMetal);
       })
       .catch((err) => {
         console.error('[RingTryOnModal] Failed to start session:', err);
@@ -156,6 +185,29 @@ export function RingTryOnModal({
 
   const copy = MODAL_COPY[tryOnConfig.mode] ?? MODAL_COPY.ring;
   const statusGuidance = status === 'lost' ? copy.lost : copy.guide;
+  const lockedMessage =
+    tryOnConfig.mode === 'ring' && activeFinger !== 'ring'
+      ? `Ring placed on your ${activeFinger} finger · Hold steady to inspect`
+      : copy.locked;
+
+  const handleMetalClick = (metal: string) => {
+    setActiveMetal(metal);
+    sessionRef.current?.setMetalFinish(metal);
+    onSelectMetal?.(metal);
+  };
+
+  const handleFingerSwitch = (finger: 'ring' | 'middle' | 'index') => {
+    setActiveFinger(finger);
+    sessionRef.current?.setIntendedFinger(finger);
+  };
+
+  const adjustScale = (delta: number) => {
+    setFitScale((prev) => {
+      const next = Math.min(1.28, Math.max(0.75, +(prev + delta).toFixed(2)));
+      sessionRef.current?.setScaleMultiplier(next);
+      return next;
+    });
+  };
 
   return (
     <div
@@ -201,7 +253,7 @@ export function RingTryOnModal({
         </div>
 
         {/* Live Video + Transparent Three.js Overlay Stage */}
-        <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[72vh] bg-[#131926] overflow-hidden">
+        <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[68vh] bg-[#131926] overflow-hidden">
           <video
             ref={videoRef}
             playsInline
@@ -233,7 +285,7 @@ export function RingTryOnModal({
                 {status === 'initializing'
                   ? `Starting camera and ${tryOnConfig.mode === 'earrings' || tryOnConfig.mode === 'necklace' ? 'face' : 'hand'} tracking…`
                   : status === 'tracking'
-                    ? copy.locked
+                    ? lockedMessage
                     : statusGuidance}
               </div>
             </div>
@@ -277,6 +329,84 @@ export function RingTryOnModal({
             </div>
           )}
         </div>
+
+        {/* Interactive Live Controls Strip: Finish Color · Finger Target · Fit Size Trim */}
+        {!cameraError && (
+          <div className="px-4 sm:px-6 py-2.5 bg-[#F5ECDC] border-t border-[#E2D4BF] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10.5px] font-sans-clean uppercase tracking-[0.14em] text-[#7D5B2B] font-medium">
+                Finish:
+              </span>
+              {product.metalOptions.map((metal) => {
+                const selected = activeMetal === metal;
+                return (
+                  <button
+                    key={metal}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => handleMetalClick(metal)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-sans-clean border transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-[#0E1B38] text-[#FAF6EE] border-[#0E1B38]'
+                        : 'bg-[#FFFDF8] text-[#0E1B38] border-[#D8CBB8] hover:border-[#8A6836]'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{ background: swatchFill(metal) }}
+                      className="w-2.5 h-2.5 rounded-full border border-black/15"
+                    />
+                    <span>{metal}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {tryOnConfig.mode === 'ring' && (
+                <div className="flex items-center gap-1" role="group" aria-label="Target finger">
+                  {(['ring', 'middle', 'index'] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      aria-pressed={activeFinger === f}
+                      onClick={() => handleFingerSwitch(f)}
+                      className={`px-2 py-0.5 rounded-[2px] text-[11px] font-sans-clean capitalize border cursor-pointer transition-colors ${
+                        activeFinger === f
+                          ? 'bg-[#0E1B38] text-[#FAF6EE] border-[#0E1B38]'
+                          : 'bg-[#FFFDF8] text-[#5E5247] border-[#D8CBB8] hover:border-[#0E1B38]'
+                      }`}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="inline-flex items-center gap-1 rounded-[2px] border border-[#D8CBB8] bg-[#FFFDF8] px-1.5 py-0.5">
+                <button
+                  type="button"
+                  onClick={() => adjustScale(-0.07)}
+                  aria-label="Decrease virtual size"
+                  className="p-0.5 hover:text-[#7D5B2B] cursor-pointer"
+                >
+                  <Minus className="w-3 h-3" aria-hidden="true" />
+                </button>
+                <span className="text-[11px] font-sans-clean text-[#5E5247] px-1">
+                  Fit {Math.round(fitScale * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => adjustScale(0.07)}
+                  aria-label="Increase virtual size"
+                  className="p-0.5 hover:text-[#7D5B2B] cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Bottom Disclaimer & Switch to 3D Action */}
         <div className="px-4 sm:px-6 py-3 bg-[#FFFDF8] border-t border-[#E2D4BF] flex flex-wrap items-center justify-between gap-3">

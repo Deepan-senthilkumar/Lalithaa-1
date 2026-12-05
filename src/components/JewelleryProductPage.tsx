@@ -5,6 +5,7 @@ import {
   Box,
   Camera,
   Check,
+  ChevronDown,
   Heart,
   Maximize2,
   MessageCircle,
@@ -70,7 +71,7 @@ export const HERO_PRODUCTS: Record<HeroProductKey, HeroProductConfig> = {
   },
 };
 
-type DetailTabId = 'specs' | 'craft' | 'promise';
+type AccordionSectionId = 'specs' | 'craft' | 'promise';
 
 interface JewelleryProductPageProps {
   productKey?: HeroProductKey;
@@ -93,32 +94,32 @@ const WHATSAPP_BASE = 'https://wa.me/914428141177';
 const TRYON_MODE_SUBTITLES: Record<TryOnModality, { title: string; subtitle: string }> = {
   ring: {
     title: 'Try on with camera',
-    subtitle: 'Preview this ring live on your ring finger via device camera.',
+    subtitle: 'Live ring finger tracking via device camera',
   },
   bracelet: {
     title: 'Try on with camera',
-    subtitle: 'Preview the tennis bracelet aligned live on your wrist.',
+    subtitle: 'Live wrist alignment via device camera',
   },
   earrings: {
     title: 'Try on with camera',
-    subtitle: 'Preview both articulated drops live at your earlobes.',
+    subtitle: 'Live earlobe preview via device camera',
   },
   necklace: {
     title: 'Try on with camera',
-    subtitle: 'Preview how this necklace drapes along your collarbone.',
+    subtitle: 'Live collarbone drape via device camera',
   },
 };
 
 function getMetalSwatchStyle(metalLabel: string): string {
   const m = metalLabel.toLowerCase();
-  if (m.includes('yellow') || m.includes('gold') && !m.includes('white') && !m.includes('rose')) {
-    return 'linear-gradient(135deg, #F5DE9D 0%, #D9A441 55%, #A67721 100%)';
-  }
   if (m.includes('rose')) {
-    return 'linear-gradient(135deg, #F2CFC2 0%, #D9927E 55%, #A86453 100%)';
+    return 'linear-gradient(135deg, #F6D8CE 0%, #DB9B87 55%, #AD6E5C 100%)';
   }
   if (m.includes('two-tone')) {
     return 'linear-gradient(135deg, #EEF2F7 48%, #DFB15B 52%)';
+  }
+  if (m.includes('yellow') || (m.includes('gold') && !m.includes('white'))) {
+    return 'linear-gradient(135deg, #F8E4AB 0%, #DAB050 55%, #A67924 100%)';
   }
   return 'linear-gradient(135deg, #FFFFFF 0%, #D9E0E8 55%, #B8C2CF 100%)';
 }
@@ -144,6 +145,7 @@ export function JewelleryProductPage({
   }, [explicitProduct, productKey]);
 
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
+  const [metalPreviewActive, setMetalPreviewActive] = useState(false);
   const [viewMode, setViewMode] = useState<'image' | '3d'>(
     initialViewMode === '3d' && product.modelUrl ? '3d' : 'image'
   );
@@ -153,23 +155,27 @@ export function JewelleryProductPage({
   const [showTryOn, setShowTryOn] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  const [selectedMetal, setSelectedMetal] = useState<string>(product.metalOptions[0] ?? '18K Gold');
+  const [selectedMetal, setSelectedMetal] = useState<string>(product.metalOptions[0] ?? '950 Platinum');
   const [selectedSize, setSelectedSize] = useState<string>(product.sizeOptions[0] ?? 'Standard');
-  const [detailTab, setDetailTab] = useState<DetailTabId>('specs');
+  const [openAccordion, setOpenAccordion] = useState<AccordionSectionId | null>('specs');
 
   const stage3DRef = useRef<HTMLDivElement>(null);
   const viewerCleanupRef = useRef<JewelleryViewerCleanup | null>(null);
+  const selectedMetalRef = useRef<string>(selectedMetal);
+  selectedMetalRef.current = selectedMetal;
 
   useEffect(() => {
+    const defaultMetal = product.metalOptions[0] ?? '950 Platinum';
     setActiveMediaIndex(0);
+    setMetalPreviewActive(false);
     setViewMode(initialViewMode === '3d' && product.modelUrl ? '3d' : 'image');
     setIs3DReady(false);
     setFailed3D(false);
     setShowTryOn(false);
     setLightboxOpen(false);
-    setSelectedMetal(product.metalOptions[0] ?? '18K Gold');
+    setSelectedMetal(defaultMetal);
     setSelectedSize(product.sizeOptions[0] ?? 'Standard');
-    setDetailTab('specs');
+    setOpenAccordion('specs');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [product, initialViewMode]);
 
@@ -209,7 +215,8 @@ export function JewelleryProductPage({
               setFailed3D(true);
               setViewMode('image');
             }
-          }
+          },
+          selectedMetalRef.current
         );
       })
       .catch((err) => {
@@ -227,6 +234,19 @@ export function JewelleryProductPage({
       viewerCleanupRef.current = null;
     };
   }, [viewMode, product.modelUrl, retryToken]);
+
+  const handleSelectMetal = (metal: string) => {
+    setSelectedMetal(metal);
+    // Live-update 3D shader if active
+    viewerCleanupRef.current?.setMetalFinish?.(metal);
+    // In photo mode, switch cleanly to the matched metal finish photograph
+    if (product.metalImages?.[metal]) {
+      setMetalPreviewActive(true);
+      setActiveMediaIndex(0);
+    } else {
+      setMetalPreviewActive(false);
+    }
+  };
 
   const enter3DMode = () => {
     if (!product.modelUrl) return;
@@ -246,7 +266,16 @@ export function JewelleryProductPage({
     viewerCleanupRef.current?.resetView();
   };
 
-  const activeMedia = product.gallery[activeMediaIndex] ?? product.gallery[0];
+  const galleryMedia = product.gallery[activeMediaIndex] ?? product.gallery[0];
+  const variantPhotoSrc = metalPreviewActive ? product.metalImages?.[selectedMetal] : undefined;
+  const displayedPhoto = variantPhotoSrc
+    ? {
+        src: variantPhotoSrc,
+        label: selectedMetal,
+        alt: `${product.title} finished in ${selectedMetal}`,
+      }
+    : galleryMedia;
+
   const isCharcoalStage = viewMode === '3d';
   const isSaved = wishlistIds.includes(product.id);
   const isInBag = bagIds.includes(product.id);
@@ -279,9 +308,9 @@ export function JewelleryProductPage({
 
   return (
     <div className="w-full bg-gradient-to-b from-[#FAF5EB] via-[#F7EFE2] to-[#F3EAD8] text-[#0E1B38]">
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12 pt-5 pb-14 sm:pt-7 sm:pb-20">
-        {/* Contextual Breadcrumb + Back Navigation */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E2D4BF]">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-14 pt-5 pb-16 sm:pt-7 sm:pb-24">
+        {/* Quiet Hairline Breadcrumb */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E4D6C0]">
           <nav
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-2 text-[12px] font-sans-clean text-[#6E5E4F] min-w-0"
@@ -296,7 +325,7 @@ export function JewelleryProductPage({
                   onBackToCollection();
                 }
               }}
-              className="hover:text-[#0E1B38] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38] rounded-xs"
+              className="hover:text-[#0E1B38] transition-colors"
             >
               Home
             </a>
@@ -319,44 +348,44 @@ export function JewelleryProductPage({
           <button
             type="button"
             onClick={onBackToCollection}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 text-[12px] font-sans-clean font-medium text-[#0E1B38] hover:text-[#7D5B2B] transition-colors cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to Collection</span>
+            <span>Collection</span>
           </button>
         </div>
 
-        {/* Desktop 2-Column Maison Stage (Sticky Left Visual Gallery · Right Specification & Enquiry) */}
-        <div className="mt-7 lg:mt-10 grid grid-cols-1 lg:grid-cols-[1.18fr_0.96fr] gap-8 lg:gap-14 items-start">
-          {/* Left Sticky Stage: Full-Bleed Architectural Gallery & Live 3D View */}
+        {/* Calm Atelier Two-Zone Split: Sticky Visual Showcase (Left) + Serene Buying Folio (Right) */}
+        <div className="mt-8 lg:mt-11 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
+          {/* LEFT ZONE (7 cols): Full-Bleed Architectural Gallery + Dedicated Interactive Dock */}
           <section
             aria-label={`${product.title} visual gallery`}
-            className="w-full lg:sticky lg:top-24"
+            className="w-full lg:col-span-7 lg:sticky lg:top-24"
           >
             <div
-              className={`relative w-full aspect-[4/3] rounded-[3px] border border-[#DFD2C0] shadow-[0_18px_48px_rgba(14,27,56,0.08)] overflow-hidden transition-colors duration-300 ${
+              className={`relative w-full aspect-[4/3] rounded-[2px] border border-[#DDD0BC] shadow-[0_22px_54px_rgba(14,27,56,0.07)] overflow-hidden transition-colors duration-300 ${
                 isCharcoalStage
                   ? 'bg-[#171C24]'
                   : 'bg-[radial-gradient(circle_at_50%_45%,#FBF6EC_0%,#ECE0CC_72%,#E1D0B6_100%)]'
               }`}
             >
-              {/* Floating Top-Left View Switcher (Photos vs 3D Model) */}
+              {/* Minimal Top Stage Mode Control */}
               <div className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 z-20 flex flex-wrap items-center gap-2">
                 {product.modelUrl ? (
                   <div
                     role="group"
                     aria-label="Product display mode"
-                    className={`inline-flex items-center rounded-[2px] border p-0.5 backdrop-blur-md shadow-xs ${
+                    className={`inline-flex items-center rounded-[2px] border p-0.5 backdrop-blur-md ${
                       isCharcoalStage
-                        ? 'border-white/25 bg-[#101620]/75'
-                        : 'border-[#0E1B38]/18 bg-[#FAF4EC]/90'
+                        ? 'border-white/25 bg-[#101620]/78'
+                        : 'border-[#0E1B38]/15 bg-[#FAF4EC]/92'
                     }`}
                   >
                     <button
                       type="button"
                       aria-pressed={viewMode === 'image'}
                       onClick={() => setViewMode('image')}
-                      className={`px-3.5 py-1.5 rounded-[2px] text-[12px] font-sans-clean font-medium transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-[2px] text-[11.5px] font-sans-clean font-medium transition-colors cursor-pointer ${
                         viewMode === 'image'
                           ? 'bg-[#0E1B38] text-[#FAF6EE]'
                           : isCharcoalStage
@@ -370,7 +399,7 @@ export function JewelleryProductPage({
                       type="button"
                       aria-pressed={viewMode === '3d'}
                       onClick={enter3DMode}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[2px] text-[12px] font-sans-clean font-medium transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[2px] text-[11.5px] font-sans-clean font-medium transition-colors cursor-pointer ${
                         viewMode === '3d'
                           ? 'bg-[#FAF6EE] text-[#0E1B38]'
                           : isCharcoalStage
@@ -385,7 +414,7 @@ export function JewelleryProductPage({
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[2px] border border-[#D4C3AA] bg-[#FAF4EC]/92 text-[11.5px] font-sans-clean font-medium text-[#7D5B2B]">
                     <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{activeMedia?.label ?? 'Salon View'}</span>
+                    <span>{displayedPhoto?.label ?? 'Salon View'}</span>
                   </span>
                 )}
 
@@ -404,30 +433,32 @@ export function JewelleryProductPage({
                 )}
               </div>
 
-              {/* Top-Right Photo Angle Badge / Lightbox Zoom Button */}
-              {viewMode === 'image' && activeMedia && (
+              {/* Quiet Finish / Zoom Pill on Photo Stage */}
+              {viewMode === 'image' && displayedPhoto && (
                 <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setLightboxOpen(true)}
-                    aria-label={`Zoom ${activeMedia.label} photograph`}
-                    className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#0E1B38]/15 bg-[#FAF4EC]/88 hover:bg-[#FAF4EC] px-2.5 py-1.5 text-[11.5px] font-sans-clean font-medium text-[#0E1B38] backdrop-blur-md transition-colors cursor-pointer shadow-xs"
+                    aria-label={`Zoom ${displayedPhoto.label} photograph`}
+                    className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#0E1B38]/12 bg-[#FAF4EC]/90 hover:bg-[#FAF4EC] px-2.5 py-1.5 text-[11.5px] font-sans-clean font-medium text-[#0E1B38] backdrop-blur-md transition-colors cursor-pointer"
                   >
                     <Maximize2 className="w-3.5 h-3.5 text-[#8A6836]" aria-hidden="true" />
-                    <span className="hidden sm:inline">{activeMedia.label}</span>
+                    <span className="hidden sm:inline">{displayedPhoto.label}</span>
                   </button>
                 </div>
               )}
 
-              {/* Bottom 3D Interactive Instruction & Reset Pill */}
+              {/* Bottom 3D Interactive Status & Reset Button */}
               {viewMode === '3d' && (
                 <div className="absolute bottom-3.5 inset-x-3.5 sm:bottom-4 sm:inset-x-4 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
                   <span
                     role="status"
                     aria-live="polite"
-                    className="px-3 py-1 rounded-[2px] bg-[#101620]/78 border border-white/15 text-[11.5px] font-sans-clean text-[#ECE5DA] backdrop-blur-md"
+                    className="px-3 py-1 rounded-[2px] bg-[#101620]/80 border border-white/15 text-[11.5px] font-sans-clean text-[#ECE5DA] backdrop-blur-md"
                   >
-                    {is3DReady ? 'Drag to rotate · Scroll to zoom' : 'Loading 3D studio piece…'}
+                    {is3DReady
+                      ? `Drag to rotate · ${selectedMetal}`
+                      : 'Loading 3D studio piece…'}
                   </span>
                   {is3DReady && (
                     <button
@@ -454,39 +485,40 @@ export function JewelleryProductPage({
                 />
               )}
 
-              {/* Full-Bleed Architectural Photograph */}
-              {!(viewMode === '3d' && is3DReady) && activeMedia && (
+              {/* Full-Bleed Studio Image */}
+              {!(viewMode === '3d' && is3DReady) && displayedPhoto && (
                 <img
-                  src={activeMedia.src}
-                  alt={activeMedia.alt}
+                  src={displayedPhoto.src}
+                  alt={displayedPhoto.alt}
                   onClick={() => setLightboxOpen(true)}
-                  className="w-full h-full object-cover object-center select-none cursor-zoom-in transition-transform duration-700 hover:scale-[1.015]"
+                  className="w-full h-full object-cover object-center select-none cursor-zoom-in transition-all duration-500"
                 />
               )}
             </div>
 
-            {/* Clean Uniform 4:3 Angle Thumbnail Strip */}
+            {/* Uniform 4:3 Angle Thumbnail Strip */}
             {product.gallery.length > 1 && (
               <div
                 role="group"
                 aria-label="Product angle thumbnails"
-                className="mt-4 grid grid-cols-4 gap-2.5 sm:gap-3.5"
+                className="mt-3.5 grid grid-cols-4 gap-2.5 sm:gap-3.5"
               >
                 {product.gallery.map((media, idx) => {
-                  const isSelected = activeMediaIndex === idx && viewMode === 'image';
+                  const isSelected = !metalPreviewActive && activeMediaIndex === idx && viewMode === 'image';
                   return (
                     <button
                       key={media.id}
                       type="button"
                       onClick={() => {
+                        setMetalPreviewActive(false);
                         setActiveMediaIndex(idx);
                         setViewMode('image');
                       }}
                       aria-pressed={isSelected}
-                      className="group flex flex-col items-start gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E1B38] rounded-xs text-left"
+                      className="group flex flex-col items-start gap-1.5 cursor-pointer text-left"
                     >
                       <div
-                        className={`w-full aspect-[4/3] rounded-[3px] overflow-hidden bg-[#EFE3CF] transition-all ${
+                        className={`w-full aspect-[4/3] rounded-[2px] overflow-hidden bg-[#EFE3CF] transition-all ${
                           isSelected
                             ? 'ring-2 ring-[#0E1B38] ring-offset-2 ring-offset-[#FAF5EB] opacity-100'
                             : 'border border-[#D8CBB8] opacity-75 group-hover:opacity-100 group-hover:border-[#8A6836]'
@@ -500,7 +532,7 @@ export function JewelleryProductPage({
                       </div>
                       <span
                         className={`text-[11px] font-sans-clean tracking-wide truncate max-w-full ${
-                          isSelected ? 'text-[#0E1B38] font-semibold' : 'text-[#6E5E4F]'
+                          isSelected ? 'text-[#0E1B38] font-medium' : 'text-[#6E5E4F]'
                         }`}
                       >
                         {media.label}
@@ -510,192 +542,37 @@ export function JewelleryProductPage({
                 })}
               </div>
             )}
-          </section>
 
-          {/* Right Panel: Refined Editorial Buying & Atelier Specification Flow */}
-          <aside
-            aria-label={`${product.title} details and specifications`}
-            className="w-full lg:pt-1"
-          >
-            {/* Editorial Title + Concise Value Header */}
-            <div className="w-9 h-[1.5px] bg-[#C8A265] mb-3.5" aria-hidden="true" />
-            <p className="font-sans-clean text-[11px] uppercase tracking-[0.22em] text-[#8A6836] font-medium">
-              {product.categoryDisplay}
-            </p>
-
-            <h1 className="mt-2 font-serif font-normal text-[36px] sm:text-[44px] xl:text-[48px] leading-[1.05] tracking-[-0.015em] text-[#0E1B38]">
-              {product.title}
-            </h1>
-
-            {/* Single Clean Price & Hallmark Strip */}
-            <div className="mt-3.5 pb-5 border-b border-[#E2D4BF] flex flex-wrap items-center justify-between gap-3">
-              <p className="font-serif text-[20px] sm:text-[22px] text-[#0E1B38]">
-                {displayPrice}
-              </p>
-              <span className="inline-flex items-center gap-1.5 text-[11.5px] font-sans-clean font-medium text-[#6B563B]">
-                <ShieldCheck className="w-4 h-4 text-[#8A6836] shrink-0" aria-hidden="true" />
-                <span>{product.certification}</span>
-              </span>
-            </div>
-
-            <p className="mt-5 font-sans-clean text-[15px] leading-[1.68] text-[#28334A]">
-              {product.longDescription}
-            </p>
-
-            {/* Customization Selectors: Real Metal Swatches + Size Tiles */}
-            <div className="mt-7 space-y-5">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-sans-clean uppercase tracking-[0.18em] text-[#8A6836] font-medium">
-                    Metal Finish
-                  </span>
-                  <span className="text-[12px] font-sans-clean text-[#0E1B38] font-medium">
-                    {selectedMetal}
-                  </span>
-                </div>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {product.metalOptions.map((metal) => {
-                    const active = selectedMetal === metal;
-                    return (
-                      <button
-                        key={metal}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setSelectedMetal(metal)}
-                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-[2px] text-[12.5px] font-sans-clean font-medium border transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#0E1B38] text-[#FAF6EE] border-[#0E1B38]'
-                            : 'bg-[#FFFDF8] text-[#0E1B38] border-[#DFD2C0] hover:border-[#8A6836]'
-                        }`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          style={{ background: getMetalSwatchStyle(metal) }}
-                          className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
-                        />
-                        <span>{metal}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-sans-clean uppercase tracking-[0.18em] text-[#8A6836] font-medium">
-                    {product.sizeLabel}
-                  </span>
-                  <span className="text-[11.5px] font-sans-clean text-[#6E5E4F]">
-                    {selectedSize}
-                  </span>
-                </div>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {product.sizeOptions.map((sizeOpt) => {
-                    const active = selectedSize === sizeOpt;
-                    return (
-                      <button
-                        key={sizeOpt}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setSelectedSize(sizeOpt)}
-                        className={`px-3.5 py-1.5 rounded-[2px] text-[12px] font-sans-clean font-medium border transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[#0E1B38] bg-[#0E1B38]/8 text-[#0E1B38]'
-                            : 'bg-[#FFFDF8] text-[#28334A] border-[#DFD2C0] hover:border-[#0E1B38]'
-                        }`}
-                      >
-                        {sizeOpt}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Tier 1: Primary Concierge Enquiry + Bag & Wishlist */}
-            <div className="mt-7 flex flex-wrap items-center gap-2.5">
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noreferrer"
-                data-product-primary-enquiry="true"
-                className="flex-1 min-w-[210px] h-12 inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#0E1B38] bg-[#0E1B38] hover:bg-[#192852] text-[#FAF6EE] px-6 text-[13.5px] font-sans-clean font-medium tracking-wide transition-colors shadow-sm"
-              >
-                <MessageCircle className="w-4 h-4 text-[#E6C792]" aria-hidden="true" />
-                <span>Enquire on WhatsApp</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={() => onAddToBag?.(product.id)}
-                className={`h-12 inline-flex items-center justify-center gap-2 rounded-[2px] border px-4 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer ${
-                  isInBag
-                    ? 'border-[#0E1B38] bg-[#0E1B38]/10 text-[#0E1B38]'
-                    : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38]'
-                }`}
-              >
-                {isInBag ? (
-                  <>
-                    <Check className="w-4 h-4" aria-hidden="true" />
-                    <span>In Bag</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
-                    <span>Bag</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onToggleWishlist?.(product.id)}
-                aria-pressed={isSaved}
-                aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
-                className={`h-12 inline-flex items-center justify-center gap-1.5 rounded-[2px] border px-3.5 text-[13px] font-sans-clean font-medium transition-colors cursor-pointer ${
-                  isSaved
-                    ? 'border-[#8B2635] bg-[#8B2635]/8 text-[#8B2635]'
-                    : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38]'
-                }`}
-              >
-                <Heart
-                  className={`w-4 h-4 ${isSaved ? 'fill-[#8B2635] text-[#8B2635]' : ''}`}
-                  aria-hidden="true"
-                />
-                <span className="sr-only sm:not-sr-only">{isSaved ? 'Saved' : 'Save'}</span>
-              </button>
-            </div>
-
-            {/* Tier 2: Interactive 3D Inspection & On-Device Camera Try-On */}
+            {/* Dedicated Interactive Stage Dock (Cleanly separated under gallery — declutters right typography column!) */}
             {(product.modelUrl || tryOnCopy) && (
-              <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="mt-5 pt-4 border-t border-[#E4D6C0] grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {product.modelUrl && (
                   <button
                     type="button"
                     onClick={enter3DMode}
                     data-product-view-3d="true"
-                    className={`flex items-start gap-3 text-left rounded-[3px] border px-4 py-3.5 transition-colors cursor-pointer ${
+                    className={`flex items-center gap-3 text-left rounded-[2px] border px-4 py-3 transition-colors cursor-pointer ${
                       viewMode === '3d'
                         ? 'border-[#0E1B38] bg-[#0E1B38] text-[#FAF6EE]'
                         : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38]'
                     }`}
                   >
                     <Box
-                      className={`w-4 h-4 mt-0.5 shrink-0 ${
+                      className={`w-4 h-4 shrink-0 ${
                         viewMode === '3d' ? 'text-[#E6C792]' : 'text-[#8A6836]'
                       }`}
                       aria-hidden="true"
                     />
-                    <span className="flex flex-col">
-                      <span className="text-[13px] font-sans-clean font-semibold">
+                    <span className="flex flex-col min-w-0">
+                      <span className="text-[12.5px] font-sans-clean font-semibold">
                         {viewMode === '3d' ? 'Reset 3D View' : 'View in 3D'}
                       </span>
                       <span
-                        className={`mt-0.5 text-[11.5px] font-sans-clean leading-snug ${
-                          viewMode === '3d' ? 'text-[#DCE3F2]' : 'text-[#5E5247]'
+                        className={`text-[11px] font-sans-clean truncate ${
+                          viewMode === '3d' ? 'text-[#DCE3F2]' : 'text-[#6E5E4F]'
                         }`}
                       >
-                        Inspect the piece freely from any 360° angle.
+                        Interactive 360° piece rotation
                       </span>
                     </span>
                   </button>
@@ -706,14 +583,14 @@ export function JewelleryProductPage({
                     type="button"
                     onClick={() => setShowTryOn(true)}
                     data-product-tryon-btn="true"
-                    className="flex items-start gap-3 text-left rounded-[3px] border border-[#B8914B] bg-[#F4E9D4] hover:bg-[#ECE0C6] px-4 py-3.5 transition-colors cursor-pointer"
+                    className="flex items-center gap-3 text-left rounded-[2px] border border-[#B8914B] bg-[#F5EAD5] hover:bg-[#EDE0C4] px-4 py-3 transition-colors cursor-pointer"
                   >
-                    <Camera className="w-4 h-4 mt-0.5 text-[#8A6836] shrink-0" aria-hidden="true" />
-                    <span className="flex flex-col">
-                      <span className="text-[13px] font-sans-clean font-semibold text-[#0E1B38]">
+                    <Camera className="w-4 h-4 text-[#8A6836] shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col min-w-0">
+                      <span className="text-[12.5px] font-sans-clean font-semibold text-[#0E1B38]">
                         {tryOnCopy.title}
                       </span>
-                      <span className="mt-0.5 text-[11.5px] font-sans-clean leading-snug text-[#4E4237]">
+                      <span className="text-[11px] font-sans-clean text-[#5E4E3B] truncate">
                         {tryOnCopy.subtitle}
                       </span>
                     </span>
@@ -721,99 +598,270 @@ export function JewelleryProductPage({
                 )}
               </div>
             )}
+          </section>
 
-            {/* Quiet Salon Desk Row */}
-            <div className="mt-4 pt-3 flex flex-wrap items-center justify-between gap-3 text-[12px] font-sans-clean text-[#6E5E4F]">
-              <button
-                type="button"
-                onClick={handleConciergeClick}
-                className="text-[#0E1B38] hover:text-[#7D5B2B] underline underline-offset-4 cursor-pointer"
-              >
-                Request Callback via Enquiry Form
-              </button>
-              <a
-                href="tel:04428141177"
-                className="inline-flex items-center gap-1.5 text-[#7D5B2B] hover:text-[#0E1B38] transition-colors"
-              >
-                <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Salon Desk: 044 - 2814 1177</span>
-              </a>
+          {/* RIGHT ZONE (5 cols): Serene Haute-Joaillerie Folio with Generous Negative Space */}
+          <aside
+            aria-label={`${product.title} details and specifications`}
+            className="w-full lg:col-span-5 lg:pl-2 space-y-7"
+          >
+            {/* Title, Price & Hallmark Identity */}
+            <div>
+              <div className="w-8 h-[1.5px] bg-[#C8A265] mb-3.5" aria-hidden="true" />
+              <p className="font-sans-clean text-[10.5px] uppercase tracking-[0.24em] text-[#8A6836] font-medium">
+                {product.categoryDisplay}
+              </p>
+              <h1 className="mt-2 font-serif font-normal text-[36px] sm:text-[44px] xl:text-[50px] leading-[1.03] tracking-[-0.018em] text-[#0E1B38]">
+                {product.title}
+              </h1>
+
+              <div className="mt-4 pt-3.5 border-t border-[#E4D6C0] flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-serif text-[21px] text-[#0E1B38]">{displayPrice}</p>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-sans-clean tracking-wide text-[#6B563B]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#8A6836]" aria-hidden="true" />
+                  <span>{product.certification}</span>
+                </span>
+              </div>
+
+              <p className="mt-4 font-sans-clean text-[14.5px] leading-[1.72] text-[#2B3548]">
+                {product.longDescription}
+              </p>
             </div>
 
-            {/* Clean Hairline Specification Ledger (No Box Clutter) */}
-            <div className="mt-7 pt-5 border-t border-[#E2D4BF]">
-              <div
-                role="tablist"
-                aria-label="Product specification tabs"
-                className="flex items-center gap-7 border-b border-[#E2D4BF]"
-              >
-                {(
-                  [
-                    { id: 'specs', label: 'Specifications' },
-                    { id: 'craft', label: 'Craft & Setting' },
-                    { id: 'promise', label: 'Lalithaa Promise' },
-                  ] as { id: DetailTabId; label: string }[]
-                ).map((tab) => {
-                  const active = detailTab === tab.id;
+            {/* Interactive Live Metal Finish Swatches */}
+            <div className="pt-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-sans-clean uppercase tracking-[0.2em] text-[#8A6836] font-medium">
+                  Metal Finish
+                </span>
+                <span className="text-[12.5px] font-sans-clean font-medium text-[#0E1B38]">
+                  {selectedMetal}
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                {product.metalOptions.map((metal) => {
+                  const active = selectedMetal === metal;
                   return (
                     <button
-                      key={tab.id}
+                      key={metal}
                       type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setDetailTab(tab.id)}
-                      className={`pb-2.5 text-[12.5px] font-sans-clean font-medium border-b-2 transition-colors cursor-pointer ${
+                      aria-pressed={active}
+                      onClick={() => handleSelectMetal(metal)}
+                      className={`group inline-flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[12px] font-sans-clean font-medium border transition-all cursor-pointer ${
                         active
-                          ? 'border-[#0E1B38] text-[#0E1B38]'
-                          : 'border-transparent text-[#6A5D50] hover:text-[#0E1B38]'
+                          ? 'bg-[#0E1B38] text-[#FAF6EE] border-[#0E1B38] shadow-xs'
+                          : 'bg-[#FFFDF8] text-[#0E1B38] border-[#DFD2C0] hover:border-[#8A6836]'
                       }`}
                     >
-                      {tab.label}
+                      <span
+                        aria-hidden="true"
+                        style={{ background: getMetalSwatchStyle(metal) }}
+                        className="w-4 h-4 rounded-full border border-black/20 shrink-0"
+                      />
+                      <span>{metal}</span>
                     </button>
                   );
                 })}
               </div>
+            </div>
 
-              {detailTab === 'specs' && (
-                <dl className="mt-3 divide-y divide-[#EDE2D0] text-[13px] font-sans-clean">
-                  <div className="py-2.5 flex justify-between gap-4">
-                    <dt className="text-[#7A6B5C]">Selected Metal</dt>
-                    <dd className="font-medium text-[#0E1B38] text-right">{selectedMetal}</dd>
-                  </div>
-                  <div className="py-2.5 flex justify-between gap-4">
-                    <dt className="text-[#7A6B5C]">Diamond Shape</dt>
-                    <dd className="font-medium text-[#0E1B38] text-right">{product.stoneShapeDisplay}</dd>
-                  </div>
-                  <div className="py-2.5 flex justify-between gap-4">
-                    <dt className="text-[#7A6B5C]">Selected Fit / Size</dt>
-                    <dd className="font-medium text-[#0E1B38] text-right">{selectedSize}</dd>
-                  </div>
-                  {product.weight && (
-                    <div className="py-2.5 flex justify-between gap-4">
-                      <dt className="text-[#7A6B5C]">Weight</dt>
-                      <dd className="font-medium text-[#0E1B38] text-right">{product.weight}</dd>
-                    </div>
+            {/* Minimal Hairline Size Selector */}
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-sans-clean uppercase tracking-[0.2em] text-[#8A6836] font-medium">
+                  {product.sizeLabel}
+                </span>
+                <span className="text-[12px] font-sans-clean text-[#5E5247]">
+                  Complimentary salon sizing
+                </span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2 border-b border-[#E4D6C0] pb-2">
+                {product.sizeOptions.map((sizeOpt) => {
+                  const active = selectedSize === sizeOpt;
+                  return (
+                    <button
+                      key={sizeOpt}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedSize(sizeOpt)}
+                      className={`relative pb-1.5 text-[12.5px] font-sans-clean transition-colors cursor-pointer ${
+                        active
+                          ? 'text-[#0E1B38] font-semibold'
+                          : 'text-[#6E5E4F] hover:text-[#0E1B38]'
+                      }`}
+                    >
+                      <span>{sizeOpt}</span>
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#0E1B38]"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Quiet Single Concierge Action Row */}
+            <div className="pt-1 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-product-primary-enquiry="true"
+                  className="flex-1 h-12 inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#0E1B38] bg-[#0E1B38] hover:bg-[#192852] text-[#FAF6EE] px-6 text-[13px] font-sans-clean font-medium tracking-wide transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#E6C792]" aria-hidden="true" />
+                  <span>Enquire on WhatsApp</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => onAddToBag?.(product.id)}
+                  aria-label={isInBag ? 'Item added to bag' : 'Add to bag'}
+                  className={`h-12 px-3.5 rounded-[2px] border inline-flex items-center justify-center gap-1.5 text-[12.5px] font-sans-clean font-medium transition-colors cursor-pointer ${
+                    isInBag
+                      ? 'border-[#0E1B38] bg-[#0E1B38]/10 text-[#0E1B38]'
+                      : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38]'
+                  }`}
+                >
+                  {isInBag ? (
+                    <Check className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <ShoppingBag className="w-4 h-4 text-[#8A6836]" aria-hidden="true" />
                   )}
-                  {product.specRows.map((row) => (
-                    <div key={row.label} className="py-2.5 flex justify-between gap-4">
-                      <dt className="text-[#7A6B5C]">{row.label}</dt>
-                      <dd className="font-medium text-[#0E1B38] text-right">{row.value}</dd>
+                  <span className="hidden sm:inline">{isInBag ? 'In Bag' : 'Bag'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleWishlist?.(product.id)}
+                  aria-pressed={isSaved}
+                  aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
+                  className={`h-12 w-12 rounded-[2px] border inline-flex items-center justify-center transition-colors cursor-pointer ${
+                    isSaved
+                      ? 'border-[#8B2635] bg-[#8B2635]/8 text-[#8B2635]'
+                      : 'border-[#D8CBB8] bg-[#FFFDF8] hover:border-[#0E1B38] text-[#0E1B38]'
+                  }`}
+                >
+                  <Heart
+                    className={`w-4 h-4 ${isSaved ? 'fill-[#8B2635] text-[#8B2635]' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 text-[12px] font-sans-clean text-[#6E5E4F]">
+                <button
+                  type="button"
+                  onClick={handleConciergeClick}
+                  className="hover:text-[#0E1B38] underline underline-offset-4 cursor-pointer transition-colors"
+                >
+                  Request Callback via Concierge
+                </button>
+                <a
+                  href="tel:04428141177"
+                  className="inline-flex items-center gap-1.5 text-[#7D5B2B] hover:text-[#0E1B38] transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>044 - 2814 1177</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Calm Collapsible Maison Dossiers */}
+            <div className="border-t border-[#E4D6C0] divide-y divide-[#E4D6C0]">
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={openAccordion === 'specs'}
+                  onClick={() => setOpenAccordion(openAccordion === 'specs' ? null : 'specs')}
+                  className="w-full py-3.5 flex items-center justify-between text-left font-sans-clean text-[12.5px] font-medium tracking-wide uppercase text-[#0E1B38] cursor-pointer"
+                >
+                  <span>Specifications</span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#8A6836] transition-transform ${
+                      openAccordion === 'specs' ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {openAccordion === 'specs' && (
+                  <dl className="pb-4 space-y-2 text-[13px] font-sans-clean">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-[#7A6B5C]">Selected Metal</dt>
+                      <dd className="font-medium text-[#0E1B38] text-right">{selectedMetal}</dd>
                     </div>
-                  ))}
-                </dl>
-              )}
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-[#7A6B5C]">Diamond Shape</dt>
+                      <dd className="font-medium text-[#0E1B38] text-right">{product.stoneShapeDisplay}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-[#7A6B5C]">Selected Size</dt>
+                      <dd className="font-medium text-[#0E1B38] text-right">{selectedSize}</dd>
+                    </div>
+                    {product.weight && (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-[#7A6B5C]">Weight</dt>
+                        <dd className="font-medium text-[#0E1B38] text-right">{product.weight}</dd>
+                      </div>
+                    )}
+                    {product.specRows.map((row) => (
+                      <div key={row.label} className="flex justify-between gap-4">
+                        <dt className="text-[#7A6B5C]">{row.label}</dt>
+                        <dd className="font-medium text-[#0E1B38] text-right">{row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
 
-              {detailTab === 'craft' && (
-                <p className="mt-4 text-[13.5px] font-sans-clean leading-relaxed text-[#28334A]">
-                  {product.craftHighlight}
-                </p>
-              )}
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={openAccordion === 'craft'}
+                  onClick={() => setOpenAccordion(openAccordion === 'craft' ? null : 'craft')}
+                  className="w-full py-3.5 flex items-center justify-between text-left font-sans-clean text-[12.5px] font-medium tracking-wide uppercase text-[#0E1B38] cursor-pointer"
+                >
+                  <span>Craft & Setting</span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#8A6836] transition-transform ${
+                      openAccordion === 'craft' ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {openAccordion === 'craft' && (
+                  <p className="pb-4 text-[13.5px] font-sans-clean leading-relaxed text-[#28334A]">
+                    {product.craftHighlight}
+                  </p>
+                )}
+              </div>
 
-              {detailTab === 'promise' && (
-                <p className="mt-4 text-[13.5px] font-sans-clean leading-relaxed text-[#28334A]">
-                  Every natural VVS–EF diamond creation at our Panagal Park flagship includes transparent stone weight and V.A. billing, IGI lab dossier, and complimentary annual ultrasonic cleaning and prong checks.
-                </p>
-              )}
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={openAccordion === 'promise'}
+                  onClick={() => setOpenAccordion(openAccordion === 'promise' ? null : 'promise')}
+                  className="w-full py-3.5 flex items-center justify-between text-left font-sans-clean text-[12.5px] font-medium tracking-wide uppercase text-[#0E1B38] cursor-pointer"
+                >
+                  <span>Lalithaa Salon Promise</span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#8A6836] transition-transform ${
+                      openAccordion === 'promise' ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {openAccordion === 'promise' && (
+                  <p className="pb-4 text-[13.5px] font-sans-clean leading-relaxed text-[#28334A]">
+                    Every natural VVS–EF diamond piece at our Panagal Park salon carries an IGI stone dossier, transparent zero-hidden-wastage billing, and complimentary annual cleaning & prong care.
+                  </p>
+                )}
+              </div>
             </div>
           </aside>
         </div>
@@ -848,7 +896,7 @@ export function JewelleryProductPage({
               <article
                 key={rel.id}
                 data-related-card={rel.id}
-                className="group rounded-[3px] border border-[#E2D4BF] hover:border-[#C29C63] bg-[#FFFDF8] overflow-hidden flex flex-col transition-colors shadow-[0_6px_22px_rgba(14,27,56,0.04)]"
+                className="group rounded-[2px] border border-[#E2D4BF] hover:border-[#C29C63] bg-[#FFFDF8] overflow-hidden flex flex-col transition-colors"
               >
                 <a
                   href={`/products/${rel.slug}`}
@@ -911,11 +959,11 @@ export function JewelleryProductPage({
       </div>
 
       {/* Macro Lightbox Dialog for Full-Screen Photo Inspection */}
-      {lightboxOpen && activeMedia && (
+      {lightboxOpen && displayedPhoto && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`${product.title} ${activeMedia.label} enlarged preview`}
+          aria-label={`${product.title} ${displayedPhoto.label} enlarged preview`}
           onClick={() => setLightboxOpen(false)}
           className="fixed inset-0 z-[85] bg-[#060E20]/88 backdrop-blur-xs flex items-center justify-center p-4 sm:p-8"
         >
@@ -925,7 +973,7 @@ export function JewelleryProductPage({
           >
             <div className="px-4 py-3 bg-[#0C1838] text-[#FAF6EE] flex items-center justify-between">
               <span className="font-sans-clean text-[12.5px] font-medium">
-                {product.title} · {activeMedia.label}
+                {product.title} · {displayedPhoto.label}
               </span>
               <button
                 type="button"
@@ -937,18 +985,20 @@ export function JewelleryProductPage({
               </button>
             </div>
             <img
-              src={activeMedia.src}
-              alt={activeMedia.alt}
+              src={displayedPhoto.src}
+              alt={displayedPhoto.alt}
               className="w-full max-h-[78vh] object-contain bg-[#F3E9D6]"
             />
           </div>
         </div>
       )}
 
-      {/* Multi-Mode Camera Try-On Modal */}
+      {/* Multi-Mode Camera Try-On Modal with Live Metal Finish Synchronization */}
       {showTryOn && product.tryOnConfig && (
         <RingTryOnModal
           product={product}
+          selectedMetal={selectedMetal}
+          onSelectMetal={handleSelectMetal}
           onClose={() => setShowTryOn(false)}
           onOpen3DViewer={() => {
             setShowTryOn(false);

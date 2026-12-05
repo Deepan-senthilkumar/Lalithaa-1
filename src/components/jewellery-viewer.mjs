@@ -83,7 +83,24 @@ function createJewelleryStudioEnvironment(renderer) {
   return envRT;
 }
 
-export function mountJewelleryViewer(container, url, onReady, onError) {
+function resolveMetalFinishPalette(metalLabel = '') {
+  const lower = metalLabel.toLowerCase();
+  if (lower.includes('rose')) {
+    return { primaryHex: '#DFA18F', accentHex: '#DFA18F', brushed: lower.includes('brushed'), explicit: true };
+  }
+  if (lower.includes('two-tone')) {
+    return { primaryHex: '#E0E5EE', accentHex: '#DEB059', brushed: lower.includes('brushed'), explicit: true };
+  }
+  if (lower.includes('yellow') || (lower.includes('gold') && !lower.includes('white'))) {
+    return { primaryHex: '#DEB059', accentHex: '#DEB059', brushed: lower.includes('brushed'), explicit: true };
+  }
+  if (lower.includes('platinum') || lower.includes('white')) {
+    return { primaryHex: '#E0E5EE', accentHex: '#E0E5EE', brushed: lower.includes('brushed'), explicit: true };
+  }
+  return { primaryHex: null, accentHex: null, brushed: false, explicit: false };
+}
+
+export function mountJewelleryViewer(container, url, onReady, onError, initialMetalFinish = '') {
   let renderer;
   let environment;
   let controls;
@@ -228,7 +245,57 @@ export function mountJewelleryViewer(container, url, onReady, onError) {
     side: THREE.DoubleSide,
   });
 
-  customMaterials.push(diamondMaterial, goldMaterial, platinumMaterial, brushedPlatinumMaterial);
+  // Active custom finish materials updated live when visitor toggles metal swatch
+  const activePrimaryMetal = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#E0E5EE'),
+    metalness: 0.94,
+    roughness: 0.14,
+    clearcoat: 0.24,
+    clearcoatRoughness: 0.1,
+    envMapIntensity: 1.65,
+    side: THREE.DoubleSide,
+  });
+
+  const activeAccentMetal = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#DEB059'),
+    metalness: 0.93,
+    roughness: 0.16,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1.6,
+    side: THREE.DoubleSide,
+  });
+
+  customMaterials.push(
+    diamondMaterial,
+    goldMaterial,
+    platinumMaterial,
+    brushedPlatinumMaterial,
+    activePrimaryMetal,
+    activeAccentMetal
+  );
+
+  let currentMetalFinish = initialMetalFinish;
+
+  const applyMetalFinishToModel = (finishLabel) => {
+    currentMetalFinish = finishLabel || '';
+    if (!model) return;
+    const palette = resolveMetalFinishPalette(currentMetalFinish);
+    if (!palette.explicit) return;
+
+    activePrimaryMetal.color.set(palette.primaryHex);
+    activePrimaryMetal.roughness = palette.brushed ? 0.33 : 0.14;
+    activeAccentMetal.color.set(palette.accentHex);
+    activeAccentMetal.roughness = palette.brushed ? 0.26 : 0.15;
+
+    model.traverse((object) => {
+      if (!object.isMesh) return;
+      const role = object.userData?.lalithaaRole;
+      if (role === 'diamond') return;
+      object.material = role === 'accent' ? activeAccentMetal : activePrimaryMetal;
+    });
+    render();
+  };
 
   const presentModel = (jewel, isProcedural = false) => {
     if (disposed) {
@@ -237,22 +304,30 @@ export function mountJewelleryViewer(container, url, onReady, onError) {
     }
 
     model = jewel;
-    if (!isProcedural) {
-      model.traverse((object) => {
-        if (!object.isMesh) return;
-        const origMats = [].concat(object.material);
-        const mapped = origMats.map((m) =>
-          isDiamondMaterial(m, object.name)
-            ? diamondMaterial
-            : isPlatinumMaterial(m, object.name)
-              ? platinumMaterial
-              : goldMaterial
-        );
+    model.traverse((object) => {
+      if (!object.isMesh) return;
+      const origMats = [].concat(object.material);
+      const mapped = origMats.map((m) => {
+        if (isDiamondMaterial(m, object.name)) {
+          object.userData.lalithaaRole = 'diamond';
+          return diamondMaterial;
+        }
+        const lbl = `${m?.name ?? ''} ${object.name ?? ''}`.toLowerCase();
+        const isAccent = /bezel|prong|gold/.test(lbl) && !/silver|platinum|white/.test(lbl);
+        object.userData.lalithaaRole = isAccent ? 'accent' : 'primary';
+        if (isProcedural) return m;
+        return isPlatinumMaterial(m, object.name) ? platinumMaterial : goldMaterial;
+      });
+      if (!isProcedural) {
         object.material = Array.isArray(object.material) ? mapped : mapped[0];
         for (const orig of origMats) {
           orig?.dispose?.();
         }
-      });
+      }
+    });
+
+    if (currentMetalFinish) {
+      applyMetalFinishToModel(currentMetalFinish);
     }
 
     model.updateMatrixWorld(true);
@@ -324,6 +399,12 @@ export function mountJewelleryViewer(container, url, onReady, onError) {
     if (!disposed && model && controls) {
       controls.reset();
       render();
+    }
+  };
+
+  cleanup.setMetalFinish = (metalLabel) => {
+    if (!disposed) {
+      applyMetalFinishToModel(metalLabel);
     }
   };
 

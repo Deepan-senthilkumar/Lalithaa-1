@@ -23,6 +23,7 @@ export interface RingTryOnSessionOptions {
   canvasHostEl: HTMLElement;
   config: RingTryOnConfig;
   initialFacingMode: 'user' | 'environment';
+  initialMetalFinish?: string;
   abortSignal?: AbortSignal;
   onStatusChange: (status: TryOnTrackingStatus) => void;
   onCameraMeta?: (meta: { isMirrored: boolean; canFlip: boolean }) => void;
@@ -31,6 +32,9 @@ export interface RingTryOnSessionOptions {
 
 export interface RingTryOnSessionHandle {
   flipCamera: () => Promise<void>;
+  setMetalFinish: (metalLabel: string) => void;
+  setIntendedFinger: (finger: 'ring' | 'middle' | 'index') => void;
+  setScaleMultiplier: (multiplier: number) => void;
   dispose: () => void;
 }
 
@@ -57,6 +61,9 @@ export async function startRingTryOnSession(
   const { videoEl, canvasHostEl, config, onStatusChange, onCameraMeta, onError } = opts;
 
   let facingMode: 'user' | 'environment' = opts.initialFacingMode;
+  let activeConfig: RingTryOnConfig = { ...config };
+  let activeMetalFinish = opts.initialMetalFinish ?? '';
+  let userScaleMultiplier = 1.0;
   let disposed = false;
   let stream: MediaStream | null = null;
   let handLandmarker: HandLandmarker | null = null;
@@ -167,6 +174,14 @@ export async function startRingTryOnSession(
     });
   };
 
+  const makeNoopHandle = (disposeFn: () => void): RingTryOnSessionHandle => ({
+    flipCamera: async () => {},
+    setMetalFinish: () => {},
+    setIntendedFinger: () => {},
+    setScaleMultiplier: () => {},
+    dispose: disposeFn,
+  });
+
   // Transparent WebGL Overlay Scene
   const scene = new THREE.Scene();
   const fovDeg = 38;
@@ -191,7 +206,7 @@ export async function startRingTryOnSession(
       code: 'tracker-failed',
       message: 'WebGL is unavailable for rendering the jewellery preview.',
     });
-    return { flipCamera: async () => {}, dispose: () => {} };
+    return makeNoopHandle(() => {});
   }
 
   // Calibrated Studio Environment & Directional Lights
@@ -310,7 +325,71 @@ export async function startRingTryOnSession(
     envMapIntensity: 1.55,
     side: THREE.DoubleSide,
   });
-  customMaterials.push(diamondMaterial, platinumMaterial, brushedPlatinumMaterial, goldMaterial);
+  const activePrimaryMetal = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#E0E5EE'),
+    metalness: 0.94,
+    roughness: 0.14,
+    clearcoat: 0.24,
+    clearcoatRoughness: 0.1,
+    envMapIntensity: 1.65,
+    side: THREE.DoubleSide,
+  });
+
+  const activeAccentMetal = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#DEB059'),
+    metalness: 0.93,
+    roughness: 0.16,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1.6,
+    side: THREE.DoubleSide,
+  });
+
+  customMaterials.push(
+    diamondMaterial,
+    platinumMaterial,
+    brushedPlatinumMaterial,
+    goldMaterial,
+    activePrimaryMetal,
+    activeAccentMetal
+  );
+
+  const applyMetalFinish = (metalLabel: string) => {
+    activeMetalFinish = metalLabel || '';
+    const lower = activeMetalFinish.toLowerCase();
+    const isExplicit =
+      lower.includes('rose') ||
+      lower.includes('yellow') ||
+      lower.includes('platinum') ||
+      lower.includes('white') ||
+      lower.includes('two-tone') ||
+      lower.includes('gold');
+    if (!isExplicit || loadedModelRoots.length === 0) return;
+
+    const primaryHex = lower.includes('rose')
+      ? '#DFA18F'
+      : lower.includes('two-tone')
+        ? '#E0E5EE'
+        : lower.includes('yellow') || (lower.includes('gold') && !lower.includes('white'))
+          ? '#DEB059'
+          : '#E0E5EE';
+    const accentHex = lower.includes('two-tone') ? '#DEB059' : primaryHex;
+
+    activePrimaryMetal.color.set(primaryHex);
+    activePrimaryMetal.roughness = lower.includes('brushed') ? 0.33 : 0.14;
+    activeAccentMetal.color.set(accentHex);
+    activeAccentMetal.roughness = lower.includes('brushed') ? 0.26 : 0.15;
+
+    for (const root of loadedModelRoots) {
+      root.traverse((obj) => {
+        if (!(obj as THREE.Mesh).isMesh) return;
+        const role = obj.userData?.lalithaaRole;
+        if (role === 'diamond') return;
+        (obj as THREE.Mesh).material =
+          role === 'accent' ? activeAccentMetal : activePrimaryMetal;
+      });
+    }
+  };
 
   const syncCanvasSize = () => {
     if (disposed || !renderer) return;
@@ -373,7 +452,7 @@ export async function startRingTryOnSession(
 
     if (opts.abortSignal?.aborted) {
       cleanupAll();
-      return { flipCamera: async () => {}, dispose: cleanupAll };
+      return makeNoopHandle(cleanupAll);
     }
     opts.abortSignal?.addEventListener('abort', cleanupAll, { once: true });
 
@@ -395,23 +474,11 @@ export async function startRingTryOnSession(
       return { object: gltf.scene, isProcedural: false };
     };
 
-    const detectPreferCpuDelegate = (): boolean => {
-      try {
-        const gl = renderer?.getContext();
-        const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
-        const rendererStr = dbg
-          ? String(gl?.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? '')
-          : String(gl?.getParameter(gl.RENDERER) ?? '');
-        return /swiftshader|llvmpipe|software|mesa/i.test(rendererStr);
-      } catch {
-        return false;
-      }
-    };
-
     const initLandmarker = async () => {
       const vision = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
-      const primaryDelegate: 'GPU' | 'CPU' = detectPreferCpuDelegate() ? 'CPU' : 'GPU';
-      const secondaryDelegate: 'GPU' | 'CPU' = primaryDelegate === 'GPU' ? 'CPU' : 'GPU';
+      // SIMD CPU XNNPACK runs reliably without WebGL external-video contention on Windows/mobile hardware webcams
+      const primaryDelegate: 'CPU' | 'GPU' = 'CPU';
+      const secondaryDelegate: 'CPU' | 'GPU' = 'GPU';
 
       if (isFaceMode) {
         try {
@@ -423,9 +490,9 @@ export async function startRingTryOnSession(
               },
               runningMode: 'VIDEO',
               numFaces: 1,
-              minFaceDetectionConfidence: 0.4,
-              minFacePresenceConfidence: 0.4,
-              minTrackingConfidence: 0.4,
+              minFaceDetectionConfidence: 0.35,
+              minFacePresenceConfidence: 0.35,
+              minTrackingConfidence: 0.35,
             }),
             hand: null,
           };
@@ -438,9 +505,9 @@ export async function startRingTryOnSession(
               },
               runningMode: 'VIDEO',
               numFaces: 1,
-              minFaceDetectionConfidence: 0.4,
-              minFacePresenceConfidence: 0.4,
-              minTrackingConfidence: 0.4,
+              minFaceDetectionConfidence: 0.35,
+              minFacePresenceConfidence: 0.35,
+              minTrackingConfidence: 0.35,
             }),
             hand: null,
           };
@@ -456,9 +523,9 @@ export async function startRingTryOnSession(
             },
             runningMode: 'VIDEO',
             numHands: 1,
-            minHandDetectionConfidence: 0.5,
-            minHandPresenceConfidence: 0.5,
-            minTrackingConfidence: 0.45,
+            minHandDetectionConfidence: 0.32,
+            minHandPresenceConfidence: 0.32,
+            minTrackingConfidence: 0.32,
           }),
           face: null,
         };
@@ -471,9 +538,9 @@ export async function startRingTryOnSession(
             },
             runningMode: 'VIDEO',
             numHands: 1,
-            minHandDetectionConfidence: 0.5,
-            minHandPresenceConfidence: 0.5,
-            minTrackingConfidence: 0.45,
+            minHandDetectionConfidence: 0.32,
+            minHandPresenceConfidence: 0.32,
+            minTrackingConfidence: 0.32,
           }),
           face: null,
         };
@@ -493,7 +560,7 @@ export async function startRingTryOnSession(
       } catch {
         // noop
       }
-      return { flipCamera: async () => {}, dispose: cleanupAll };
+      return makeNoopHandle(cleanupAll);
     }
 
     handLandmarker = trackers.hand;
@@ -504,15 +571,19 @@ export async function startRingTryOnSession(
         if (!(obj as THREE.Mesh).isMesh) return;
         const mesh = obj as THREE.Mesh;
         mesh.renderOrder = 2;
+        const origMats = ([] as THREE.Material[]).concat(mesh.material);
+        const mapped = origMats.map((m) => {
+          if (isDiamondMaterial(m, mesh.name)) {
+            mesh.userData.lalithaaRole = 'diamond';
+            return diamondMaterial;
+          }
+          const lbl = `${m?.name ?? ''} ${mesh.name ?? ''}`.toLowerCase();
+          mesh.userData.lalithaaRole =
+            /bezel|prong|gold/.test(lbl) && !/silver|platinum|white/.test(lbl) ? 'accent' : 'primary';
+          if (isProcedural) return m;
+          return isPlatinumMaterial(m, mesh.name) ? platinumMaterial : goldMaterial;
+        });
         if (!isProcedural) {
-          const origMats = ([] as THREE.Material[]).concat(mesh.material);
-          const mapped = origMats.map((m) =>
-            isDiamondMaterial(m, mesh.name)
-              ? diamondMaterial
-              : isPlatinumMaterial(m, mesh.name)
-                ? platinumMaterial
-                : goldMaterial
-          );
           mesh.material = Array.isArray(mesh.material) ? mapped : mapped[0];
           for (const m of origMats) m?.dispose?.();
         }
@@ -555,6 +626,10 @@ export async function startRingTryOnSession(
       handJewelOffsetGroup.add(jewelScene);
     }
 
+    if (activeMetalFinish) {
+      applyMetalFinish(activeMetalFinish);
+    }
+
     setStatus('ready-no-hand');
 
     const loop = (now: number) => {
@@ -567,6 +642,7 @@ export async function startRingTryOnSession(
         !videoEl.ended &&
         videoEl.readyState >= 2 &&
         videoEl.videoWidth > 0 &&
+        videoEl.videoHeight > 0 &&
         now - lastDetectAt >= 32
       ) {
         lastDetectAt = now;
@@ -582,116 +658,137 @@ export async function startRingTryOnSession(
           isMirrored: facingMode === 'user',
         };
 
-        if (isFaceMode && faceLandmarker) {
-          const result = faceLandmarker.detectForVideo(videoEl, lastDetectTs);
-          const lms = result.faceLandmarks?.[0] as HandLandmarkPoint[] | undefined;
+        try {
+          if (isFaceMode && faceLandmarker) {
+            const result = faceLandmarker.detectForVideo(videoEl, lastDetectTs);
+            const lms = result.faceLandmarks?.[0] as HandLandmarkPoint[] | undefined;
 
-          if (lms && lms.length >= 460) {
-            const solved = solveFaceJewelleryFromLandmarks(
-              lms,
-              config.mode as 'earrings' | 'necklace',
-              viewportMetrics
-            );
+            if (lms && lms.length >= 460) {
+              const solved = solveFaceJewelleryFromLandmarks(
+                lms,
+                activeConfig.mode as 'earrings' | 'necklace',
+                viewportMetrics
+              );
 
-            if (solved) {
-              missedFrames = 0;
-              hadTargetEver = true;
-              const smooth = faceSmoother.update(solved, dt);
+              if (solved) {
+                missedFrames = 0;
+                hadTargetEver = true;
+                const smooth = faceSmoother.update(solved, dt);
 
-              if (config.mode === 'earrings') {
-                const earScale = THREE.MathUtils.clamp(
-                  (smooth.faceSpanWorld * config.scaleCalibration) / assetSpanScalar,
-                  0.015,
-                  0.5
-                );
-                leftEarPivot.position.copy(smooth.leftEarPosition);
-                leftEarPivot.quaternion.copy(smooth.quaternion);
-                leftEarPivot.scale.setScalar(earScale);
-                leftEarPivot.visible = smooth.leftEarVisible;
+                if (activeConfig.mode === 'earrings') {
+                  const earScale =
+                    THREE.MathUtils.clamp(
+                      (smooth.faceSpanWorld * activeConfig.scaleCalibration) / assetSpanScalar,
+                      0.015,
+                      0.55
+                    ) * userScaleMultiplier;
+                  leftEarPivot.position.copy(smooth.leftEarPosition);
+                  leftEarPivot.quaternion.copy(smooth.quaternion);
+                  leftEarPivot.scale.setScalar(earScale);
+                  leftEarPivot.visible = smooth.leftEarVisible;
 
-                rightEarPivot.position.copy(smooth.rightEarPosition);
-                rightEarPivot.quaternion.copy(smooth.quaternion);
-                rightEarPivot.scale.setScalar(earScale);
-                rightEarPivot.visible = smooth.rightEarVisible;
+                  rightEarPivot.position.copy(smooth.rightEarPosition);
+                  rightEarPivot.quaternion.copy(smooth.quaternion);
+                  rightEarPivot.scale.setScalar(earScale);
+                  rightEarPivot.visible = smooth.rightEarVisible;
 
-                faceHeadOccluderPivot.position.copy(smooth.headCenter);
-                faceHeadOccluderPivot.quaternion.copy(smooth.quaternion);
-                headOccluderMesh.scale.set(smooth.headRadiusX, smooth.headRadiusY, smooth.headRadiusZ);
-                faceHeadOccluderPivot.visible = true;
+                  faceHeadOccluderPivot.position.copy(smooth.headCenter);
+                  faceHeadOccluderPivot.quaternion.copy(smooth.quaternion);
+                  headOccluderMesh.scale.set(smooth.headRadiusX, smooth.headRadiusY, smooth.headRadiusZ);
+                  faceHeadOccluderPivot.visible = true;
+                } else {
+                  const neckScale =
+                    THREE.MathUtils.clamp(
+                      (smooth.faceSpanWorld * activeConfig.scaleCalibration) / assetSpanScalar,
+                      0.02,
+                      0.9
+                    ) * userScaleMultiplier;
+                  necklacePivot.position.copy(smooth.necklacePosition);
+                  necklacePivot.quaternion.copy(smooth.clavicleQuaternion);
+                  necklacePivot.scale.setScalar(neckScale);
+                  necklacePivot.visible = true;
+
+                  faceHeadOccluderPivot.position.copy(smooth.neckCenter);
+                  faceHeadOccluderPivot.quaternion.copy(smooth.clavicleQuaternion);
+                  headOccluderMesh.scale.set(
+                    smooth.neckRadius,
+                    smooth.faceSpanWorld * 0.48,
+                    smooth.neckRadius
+                  );
+                  faceHeadOccluderPivot.visible = true;
+                }
+                setStatus('tracking');
               } else {
-                const neckScale = THREE.MathUtils.clamp(
-                  (smooth.faceSpanWorld * config.scaleCalibration) / assetSpanScalar,
-                  0.02,
-                  0.85
-                );
-                necklacePivot.position.copy(smooth.necklacePosition);
-                necklacePivot.quaternion.copy(smooth.clavicleQuaternion);
-                necklacePivot.scale.setScalar(neckScale);
-                necklacePivot.visible = true;
-
-                faceHeadOccluderPivot.position.copy(smooth.neckCenter);
-                faceHeadOccluderPivot.quaternion.copy(smooth.clavicleQuaternion);
-                headOccluderMesh.scale.set(
-                  smooth.neckRadius,
-                  smooth.faceSpanWorld * 0.48,
-                  smooth.neckRadius
-                );
-                faceHeadOccluderPivot.visible = true;
+                missedFrames += 1;
               }
-              setStatus('tracking');
             } else {
               missedFrames += 1;
             }
-          } else {
-            missedFrames += 1;
-          }
 
-          if (missedFrames >= 2) {
-            leftEarPivot.visible = false;
-            rightEarPivot.visible = false;
-            necklacePivot.visible = false;
-            faceHeadOccluderPivot.visible = false;
-            faceSmoother.reset();
-            setStatus(hadTargetEver ? 'lost' : 'ready-no-hand');
-          }
-        } else if (handLandmarker) {
-          const result = handLandmarker.detectForVideo(videoEl, lastDetectTs);
-          const landmarks = result.landmarks?.[0] as HandLandmarkPoint[] | undefined;
-          const worldLms = result.worldLandmarks?.[0] as HandLandmarkPoint[] | undefined;
-
-          if (landmarks && landmarks.length >= 21) {
-            const solved =
-              config.mode === 'bracelet'
-                ? solveWristBraceletTransformFromLandmarks(landmarks, worldLms, config, viewportMetrics)
-                : solveRingTransformFromLandmarks(landmarks, worldLms, config, viewportMetrics);
-
-            if (solved) {
-              missedFrames = 0;
-              hadTargetEver = true;
-              const smoothPose = poseSmoother.update(solved, dt);
-              handPivot.position.copy(smoothPose.position);
-              handPivot.quaternion.copy(smoothPose.quaternion);
-              handPivot.scale.setScalar(smoothPose.scale);
-              handPivot.visible = true;
-
-              const diam = config.localShankDiameter ?? 2.0;
-              handOccluderMesh.scale.set(
-                config.mode === 'bracelet' ? 1.0 : 1.0,
-                config.mode === 'bracelet' ? 0.86 : 1.0,
-                config.mode === 'bracelet'
-                  ? diam * 1.15
-                  : THREE.MathUtils.clamp(smoothPose.fingerLengthRatio * diam * 0.9, 1.4, 4.4)
-              );
-              setStatus('tracking');
+            if (missedFrames >= 3) {
+              leftEarPivot.visible = false;
+              rightEarPivot.visible = false;
+              necklacePivot.visible = false;
+              faceHeadOccluderPivot.visible = false;
+              faceSmoother.reset();
+              setStatus(hadTargetEver ? 'lost' : 'ready-no-hand');
             }
-          } else {
-            missedFrames += 1;
-            if (missedFrames >= 2) {
+          } else if (handLandmarker) {
+            const result = handLandmarker.detectForVideo(videoEl, lastDetectTs);
+            const landmarks = result.landmarks?.[0] as HandLandmarkPoint[] | undefined;
+            const worldLms = result.worldLandmarks?.[0] as HandLandmarkPoint[] | undefined;
+
+            if (landmarks && landmarks.length >= 21) {
+              const solved =
+                activeConfig.mode === 'bracelet'
+                  ? solveWristBraceletTransformFromLandmarks(
+                      landmarks,
+                      worldLms,
+                      activeConfig,
+                      viewportMetrics
+                    )
+                  : solveRingTransformFromLandmarks(
+                      landmarks,
+                      worldLms,
+                      activeConfig,
+                      viewportMetrics
+                    );
+
+              if (solved) {
+                missedFrames = 0;
+                hadTargetEver = true;
+                const smoothPose = poseSmoother.update(solved, dt);
+                const appliedScale = smoothPose.scale * userScaleMultiplier;
+                handPivot.position.copy(smoothPose.position);
+                handPivot.quaternion.copy(smoothPose.quaternion);
+                handPivot.scale.setScalar(appliedScale);
+                handPivot.visible = true;
+
+                const diam = activeConfig.localShankDiameter ?? 2.0;
+                handOccluderMesh.scale.set(
+                  1.0,
+                  activeConfig.mode === 'bracelet' ? 0.86 : 1.0,
+                  activeConfig.mode === 'bracelet'
+                    ? diam * 1.15
+                    : THREE.MathUtils.clamp(smoothPose.fingerLengthRatio * diam * 0.9, 1.4, 4.4)
+                );
+                setStatus('tracking');
+              } else {
+                missedFrames += 1;
+              }
+            } else {
+              missedFrames += 1;
+            }
+
+            if (missedFrames >= 3) {
               handPivot.visible = false;
               poseSmoother.reset();
               setStatus(hadTargetEver ? 'lost' : 'ready-no-hand');
             }
           }
+        } catch (frameErr) {
+          // Never allow a transient webcam decode glitch to halt requestAnimationFrame detection loop
+          console.warn('[TryOn] Frame detection skipped:', frameErr);
         }
       }
 
@@ -702,7 +799,13 @@ export async function startRingTryOnSession(
     rafId = requestAnimationFrame(loop);
   } catch (err: unknown) {
     if (disposed) {
-      return { flipCamera: async () => {}, dispose: cleanupAll };
+      return {
+        flipCamera: async () => {},
+        setMetalFinish: () => {},
+        setIntendedFinger: () => {},
+        setScaleMultiplier: () => {},
+        dispose: cleanupAll,
+      };
     }
     const errObj = err as { name?: string; message?: string };
     const isPermissionError =
@@ -747,6 +850,22 @@ export async function startRingTryOnSession(
             message: 'Unable to switch camera stream on this device.',
           });
         }
+      }
+    },
+    setMetalFinish: (metalLabel: string) => {
+      if (!disposed) {
+        applyMetalFinish(metalLabel);
+      }
+    },
+    setIntendedFinger: (finger: 'ring' | 'middle' | 'index') => {
+      if (!disposed) {
+        activeConfig = { ...activeConfig, intendedFinger: finger };
+        poseSmoother.reset();
+      }
+    },
+    setScaleMultiplier: (multiplier: number) => {
+      if (!disposed) {
+        userScaleMultiplier = THREE.MathUtils.clamp(multiplier, 0.72, 1.32);
       }
     },
     dispose: cleanupAll,
